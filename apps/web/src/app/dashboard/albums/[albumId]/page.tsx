@@ -690,7 +690,7 @@ export default function DashboardAlbumDetailPage() {
                       target="_blank"
                       className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white"
                     >
-                      <span>Open Client Gallery</span>
+                      <span>Mở thư viện khách hàng</span>
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                   </>

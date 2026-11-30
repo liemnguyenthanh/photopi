@@ -26,7 +26,7 @@ export default function LoginPage() {
       setError(
         getErrorMessage(
           err,
-          'Unable to sign in. Please check your credentials.',
+          'Không thể đăng nhập. Vui lòng kiểm tra thông tin tài khoản.',
         ),
       );
     } finally {
@@ -51,10 +51,11 @@ export default function LoginPage() {
 
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8 shadow-2xl">
           <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Sign in
+            Đăng nhập
           </h1>
           <p className="mt-1.5 text-sm text-zinc-400">
-            Access your workspaces, albums, and client gallery links.
+            Truy cập không gian làm việc, album và liên kết thư viện ảnh khách
+            hàng.
           </p>
 
           {error && (
@@ -69,7 +70,7 @@ export default function LoginPage() {
                 htmlFor="email"
                 className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
-                Email address
+                Địa chỉ email
               </label>
               <input
                 id="email"
@@ -88,7 +89,7 @@ export default function LoginPage() {
                 htmlFor="password"
                 className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
-                Password
+                Mật khẩu
               </label>
               <input
                 id="password"
@@ -110,11 +111,11 @@ export default function LoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Signing in...</span>
+                  <span>Đang đăng nhập...</span>
                 </>
               ) : (
                 <>
-                  <span>Sign in</span>
+                  <span>Đăng nhập</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -122,12 +123,12 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-6 text-center text-sm text-zinc-400">
-            New to PhotoPi?{' '}
+            Bạn mới dùng PhotoPi?{' '}
             <Link
               href="/register"
               className="font-medium text-amber-400 hover:text-amber-300"
             >
-              Create a studio account
+              Tạo tài khoản studio
             </Link>
           </p>
         </div>

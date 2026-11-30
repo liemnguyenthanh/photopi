@@ -22,24 +22,24 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3">
+          <nav className="flex shrink-0 items-center gap-1 sm:gap-3">
             <Link
               href="/login"
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-300 transition hover:bg-zinc-900 hover:text-white"
+              className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-900 hover:text-white sm:px-3.5 sm:text-sm"
             >
-              Sign in
+              Đăng nhập
             </Link>
             <Link
               href="/register"
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-100 transition hover:border-zinc-600 hover:bg-zinc-800"
+              className="whitespace-nowrap rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs font-medium text-zinc-100 transition hover:border-zinc-600 hover:bg-zinc-800 sm:px-3.5 sm:text-sm"
             >
-              Create account
+              Tạo tài khoản
             </Link>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 sm:inline-flex"
             >
-              <span>Dashboard</span>
+              <span>Bảng điều khiển</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </nav>
@@ -51,17 +51,18 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300 mb-6">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Release 1 · Core Studio Gallery</span>
+              <span>Phiên bản 1 · Thư viện ảnh studio</span>
             </div>
 
             <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl leading-[1.1]">
-              Deliver high-speed client galleries straight from Google Drive.
+              Thư viện ảnh khách hàng tốc độ cao, đồng bộ trực tiếp từ Google
+              Drive.
             </h1>
 
             <p className="mt-6 text-lg text-zinc-400 leading-relaxed max-w-2xl">
-              Connect a shoot folder, generate optimized web previews in the
-              background, and share a private, mobile-first gallery link with
-              your clients in seconds.
+              Kết nối thư mục ảnh buổi chụp, tự động tạo bản xem trước tối ưu và
+              chia sẻ thư viện riêng tư, ưu tiên thiết bị di động với khách hàng
+              chỉ trong vài giây.
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-4">
@@ -69,20 +70,20 @@ export default function HomePage() {
                 href="/register"
                 className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-400"
               >
-                <span>Start your studio</span>
+                <span>Bắt đầu sử dụng</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/login"
                 className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-6 py-3 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
               >
-                Sign in to workspace
+                Đăng nhập vào studio
               </Link>
               <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-2 rounded-xl border border-zinc-800/70 px-5 py-3 text-sm font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
               >
-                Open Dashboard
+                Mở bảng điều khiển
               </Link>
             </div>
           </div>
@@ -93,11 +94,11 @@ export default function HomePage() {
                 <FolderGit2 className="h-5 w-5" />
               </div>
               <h2 className="text-base font-semibold text-zinc-100">
-                Async Drive Import
+                Nhập ảnh từ Drive
               </h2>
               <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                Paste any Google Drive folder URL (or use our built-in demo
-                folder) with live import progress and one-click retries.
+                Dán liên kết thư mục Google Drive (hoặc dùng thư mục mẫu) để
+                theo dõi tiến độ nhập ảnh và thử lại chỉ với một lần nhấn.
               </p>
             </div>
 
@@ -106,11 +107,11 @@ export default function HomePage() {
                 <Images className="h-5 w-5" />
               </div>
               <h2 className="text-base font-semibold text-zinc-100">
-                Optimized Variants
+                Ảnh tối ưu
               </h2>
               <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                Lazy-loaded grid thumbnails paired with crisp full-screen
-                lightbox previews and keyboard navigation.
+                Ảnh thu nhỏ tải nhanh, xem trước toàn màn hình sắc nét và điều
+                hướng bằng bàn phím.
               </p>
             </div>
 
@@ -119,11 +120,11 @@ export default function HomePage() {
                 <Share2 className="h-5 w-5" />
               </div>
               <h2 className="text-base font-semibold text-zinc-100">
-                Zero-Login Client Link
+                Liên kết riêng tư cho khách
               </h2>
               <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                Share a tokenized public gallery link with clients—no account
-                required, with instant toggle control from your studio.
+                Chia sẻ thư viện ảnh bằng liên kết riêng, không cần tài khoản;
+                bật hoặc tắt quyền truy cập ngay trong studio.
               </p>
             </div>
           </div>

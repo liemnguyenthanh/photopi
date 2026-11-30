@@ -53,11 +53,11 @@ export default function RegisterPage() {
 
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8 shadow-2xl">
           <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Create account
+            Tạo tài khoản
           </h1>
           <p className="mt-1.5 text-sm text-zinc-400">
-            Set up your photographer account and launch your first client
-            gallery.
+            Thiết lập tài khoản nhiếp ảnh gia và tạo thư viện ảnh khách hàng đầu
+            tiên.
           </p>
 
           {error && (
@@ -72,7 +72,7 @@ export default function RegisterPage() {
                 htmlFor="name"
                 className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
-                Photographer or Studio Name
+                Tên nhiếp ảnh gia hoặc studio
               </label>
               <input
                 id="name"
@@ -91,7 +91,7 @@ export default function RegisterPage() {
                 htmlFor="email"
                 className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
-                Email address
+                Địa chỉ email
               </label>
               <input
                 id="email"
@@ -110,7 +110,7 @@ export default function RegisterPage() {
                 htmlFor="password"
                 className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
-                Password
+                Mật khẩu
               </label>
               <input
                 id="password"
@@ -133,11 +133,11 @@ export default function RegisterPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Creating account...</span>
+                  <span>Đang tạo tài khoản...</span>
                 </>
               ) : (
                 <>
-                  <span>Create account</span>
+                  <span>Tạo tài khoản</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -145,12 +145,12 @@ export default function RegisterPage() {
           </form>
 
           <p className="mt-6 text-center text-sm text-zinc-400">
-            Already have an account?{' '}
+            Đã có tài khoản?{' '}
             <Link
               href="/login"
               className="font-medium text-amber-400 hover:text-amber-300"
             >
-              Sign in
+              Đăng nhập
             </Link>
           </p>
         </div>
