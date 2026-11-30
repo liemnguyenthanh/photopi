@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PhotoPi — Studio Client Gallery',
-  description:
-    'Import Google Drive shoots and deliver crisp, fast client photo galleries.',
+  title: 'PhotoPi — Thư viện ảnh studio',
+  description: 'Tạo thư viện ảnh khách hàng chuyên nghiệp từ Google Drive.',
 };
 
 export default function RootLayout({
@@ -13,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="vi" className="dark">
       <body className="min-h-screen bg-zinc-950 text-zinc-100 font-sans">
         {children}
       </body>

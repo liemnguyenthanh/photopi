@@ -145,7 +145,7 @@ function CommentModal({
             type="button"
             onClick={onClose}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-zinc-400 transition hover:text-white hover:border-zinc-600"
-            aria-label="Close comments"
+            aria-label="Đóng bình luận"
           >
             <X className="h-4 w-4" />
           </button>
@@ -196,7 +196,7 @@ function CommentModal({
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Add a comment…"
+            placeholder="Viết bình luận…"
             rows={2}
             className="flex-1 resize-none rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/60"
             onKeyDown={(e) => {
@@ -210,7 +210,7 @@ function CommentModal({
             type="submit"
             disabled={!content.trim() || submitting}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label="Send comment"
+            aria-label="Gửi bình luận"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -342,9 +342,9 @@ export default function PublicGalleryPage() {
         (err.statusCode === 404 || err.statusCode === 403)
       ) {
         setErrorState({
-          title: 'Gallery unavailable',
+          title: 'Thư viện không khả dụng',
           description:
-            'This gallery link is invalid, private, or has expired. Please contact your photographer for an updated link.',
+            'Liên kết thư viện không hợp lệ, đã hết hạn hoặc không công khai. Vui lòng liên hệ nhiếp ảnh gia để nhận liên kết mới.',
         });
       } else {
         setErrorState({
@@ -461,7 +461,7 @@ export default function PublicGalleryPage() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="flex items-center gap-3 text-zinc-400">
           <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-          <span className="text-sm">Opening gallery...</span>
+          <span className="text-sm">Đang mở thư viện ảnh...</span>
         </div>
       </div>
     );
@@ -525,7 +525,7 @@ export default function PublicGalleryPage() {
                 autoFocus
                 value={unlockPassword}
                 onChange={(e) => setUnlockPassword(e.target.value)}
-                placeholder="Enter gallery password"
+                placeholder="Nhập mật khẩu thư viện ảnh"
                 className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
               />
             </div>
@@ -537,7 +537,9 @@ export default function PublicGalleryPage() {
               style={{ backgroundColor: lockAccent }}
             >
               {unlocking && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{unlocking ? 'Unlocking...' : 'Unlock Gallery'}</span>
+              <span>
+                {unlocking ? 'Đang mở khóa...' : 'Mở khóa thư viện ảnh'}
+              </span>
             </button>
           </form>
 
@@ -636,7 +638,7 @@ export default function PublicGalleryPage() {
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
               }`}
             >
-              All
+              Tất cả
             </button>
             <button
               type="button"
@@ -775,7 +777,7 @@ export default function PublicGalleryPage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-6 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-60"
                 >
                   {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{loadingMore ? 'Loading more...' : 'Load More'}</span>
+                  <span>{loadingMore ? 'Loading more...' : 'Tải thêm'}</span>
                 </button>
               </div>
             )}

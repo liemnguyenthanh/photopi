@@ -182,7 +182,7 @@ export default function NotificationsPage() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="flex items-center gap-3 text-zinc-400">
           <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-          <span className="text-sm">Loading notifications...</span>
+          <span className="text-sm">Đang tải thông báo...</span>
         </div>
       </div>
     );
@@ -198,7 +198,7 @@ export default function NotificationsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Albums</span>
+            <span>Quay lại album</span>
           </Link>
         }
       />
@@ -263,7 +263,7 @@ export default function NotificationsPage() {
               ) : (
                 <CheckCheck className="h-3.5 w-3.5 text-amber-400" />
               )}
-              <span>Mark all as read</span>
+              <span>Đánh dấu tất cả đã đọc</span>
             </button>
           </div>
         </div>
@@ -291,15 +291,15 @@ export default function NotificationsPage() {
           {loadingList ? (
             <div className="flex items-center justify-center py-16 text-zinc-400">
               <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-amber-400" />
-              <span className="text-sm">Loading notifications...</span>
+              <span className="text-sm">Đang tải thông báo...</span>
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center">
               <Bell className="mx-auto h-8 w-8 text-zinc-600" />
               <h2 className="mt-3 text-sm font-medium text-zinc-200">
                 {unreadOnly
-                  ? 'No unread notifications'
-                  : 'No notifications yet'}
+                  ? 'Không có thông báo chưa đọc'
+                  : 'Chưa có thông báo nào'}
               </h2>
               <p className="mt-1 text-xs text-zinc-500">
                 {unreadOnly

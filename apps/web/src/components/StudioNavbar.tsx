@@ -40,21 +40,21 @@ export function StudioNavbar({ user, rightSlot }: StudioNavbarProps) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
               >
                 <Users className="h-3.5 w-3.5 text-amber-400" />
-                <span>Team</span>
+                <span>Nhóm</span>
               </Link>
               <Link
                 href="/dashboard/notifications"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
               >
                 <Bell className="h-3.5 w-3.5 text-amber-400" />
-                <span>Notifications</span>
+                <span>Thông báo</span>
               </Link>
               <Link
                 href="/dashboard/billing"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
               >
                 <CreditCard className="h-3.5 w-3.5 text-amber-400" />
-                <span>Billing</span>
+                <span>Thanh toán</span>
               </Link>
             </>
           )}
@@ -73,7 +73,7 @@ export function StudioNavbar({ user, rightSlot }: StudioNavbarProps) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign out</span>
+                <span className="hidden sm:inline">Đăng xuất</span>
               </button>
             </div>
           )}

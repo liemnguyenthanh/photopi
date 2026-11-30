@@ -367,7 +367,7 @@ export default function TeamPage() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="flex items-center gap-3 text-zinc-400">
           <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-          <span className="text-sm">Loading team &amp; domain settings...</span>
+          <span className="text-sm">Đang tải cài đặt nhóm và tên miền...</span>
         </div>
       </div>
     );
@@ -383,7 +383,7 @@ export default function TeamPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Albums</span>
+            <span>Quay lại album</span>
           </Link>
         }
       />
@@ -520,7 +520,7 @@ export default function TeamPage() {
                     ) : (
                       <UserPlus className="h-4 w-4" />
                     )}
-                    <span>{inviting ? 'Sending...' : 'Send Invite'}</span>
+                    <span>{inviting ? 'Sending...' : 'Gửi lời mời'}</span>
                   </button>
                 </form>
               </section>
