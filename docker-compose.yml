@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: photopi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: photopi
+      POSTGRES_PASSWORD: photopi_dev_password
+      POSTGRES_DB: photopi
+    ports:
+      - '5432:5432'
+    volumes:
+      - photopi_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U photopi -d photopi']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: photopi-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - photopi_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  photopi_pg_data:
+  photopi_redis_data:

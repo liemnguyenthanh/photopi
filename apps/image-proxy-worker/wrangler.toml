@@ -1,0 +1,14 @@
+name = "photopi-image-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-11-29"
+workers_dev = false
+
+[cache]
+enabled = true
+
+[[routes]]
+pattern = "photovl.ghiendrama.xyz/api/v1/images*"
+zone_name = "ghiendrama.xyz"
+
+[vars]
+API_ORIGIN = "https://apiphotopi.ghiendrama.xyz"

@@ -1,0 +1,29 @@
+{
+  "name": "photopi",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md,yml,yaml,css,scss,html}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md,yml,yaml,css,scss,html}\"",
+    "prepare": "husky",
+    "dev:api": "pnpm --filter @photopi/api dev",
+    "dev:worker": "pnpm --filter @photopi/worker dev",
+    "dev:web": "pnpm --filter @photopi/web dev",
+    "db:generate": "pnpm --filter @photopi/database generate",
+    "db:push": "pnpm --filter @photopi/database push",
+    "db:migrate": "pnpm --filter @photopi/database migrate"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md,yml,yaml,css,scss,html}": "prettier --write"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "typescript": "^5.7.2"
+  }
+}

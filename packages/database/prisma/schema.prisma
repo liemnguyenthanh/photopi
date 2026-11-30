@@ -1,0 +1,486 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WorkspaceStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  REVIEWER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ApprovalStatus {
+  PENDING
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum ReviewerStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  REVOKED
+  ERROR
+}
+
+enum AlbumStatus {
+  IMPORTING
+  READY
+  FAILED
+}
+
+enum ImportJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum SelectionSessionStatus {
+  DRAFT
+  SUBMITTED
+}
+
+enum SelectionStatus {
+  SELECTED
+  REJECTED
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String
+  passwordHash String            @map("password_hash")
+  avatarUrl    String?           @map("avatar_url")
+  status       UserStatus        @default(ACTIVE)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  ownedWorkspaces Workspace[]           @relation("WorkspaceOwner")
+  memberships     WorkspaceMember[]
+  createdAlbums   Album[]               @relation("AlbumCreator")
+  notifications   Notification[]
+  invitationsSent WorkspaceInvitation[] @relation("InvitationSender")
+  albumReviews    AlbumReviewer[]
+  revisionsCreated AlbumRevision[]      @relation("RevisionCreator")
+
+  @@map("users")
+}
+
+model Workspace {
+  id                String          @id @default(cuid())
+  name              String
+  slug              String          @unique
+  ownerId           String          @map("owner_id")
+  status            WorkspaceStatus @default(ACTIVE)
+  brandName                     String?         @map("brand_name")
+  brandLogoUrl                  String?         @map("brand_logo_url")
+  brandPrimaryColor             String?         @map("brand_primary_color")
+  customDomain                  String?         @unique @map("custom_domain")
+  customDomainVerified          Boolean         @default(false) @map("custom_domain_verified")
+  customDomainVerificationToken String?         @map("custom_domain_verification_token")
+  createdAt                     DateTime        @default(now()) @map("created_at")
+  updatedAt                     DateTime        @updatedAt @map("updated_at")
+
+  owner          User                  @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members        WorkspaceMember[]
+  invitations    WorkspaceInvitation[]
+  integrations   Integration[]
+  albums         Album[]
+  subscription   Subscription?
+  usages         Usage[]
+  billingRecords BillingRecord[]
+  notifications  Notification[]
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String        @map("workspace_id")
+  userId      String        @map("user_id")
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model Integration {
+  id                   String            @id @default(cuid())
+  workspaceId          String            @map("workspace_id")
+  provider             String
+  credentialsReference String            @map("credentials_reference")
+  status               IntegrationStatus @default(ACTIVE)
+  metadata             Json?
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, provider])
+  @@map("integrations")
+}
+
+model Album {
+  id              String      @id @default(cuid())
+  workspaceId     String      @map("workspace_id")
+  name            String
+  slug            String
+  sourceProvider  String      @map("source_provider")
+  sourceFolderId  String      @map("source_folder_id")
+  idempotencyKey  String?     @map("idempotency_key")
+  status          AlbumStatus @default(IMPORTING)
+  totalPhotos     Int         @default(0) @map("total_photos")
+  isPublic        Boolean     @default(false) @map("is_public")
+  publicToken     String?     @map("public_token")
+  publicTokenHash String?     @unique @map("public_token_hash")
+  passwordHash    String?        @map("password_hash")
+  expiresAt       DateTime?      @map("expires_at")
+  approvalStatus  ApprovalStatus @default(PENDING) @map("approval_status")
+  currentRevision Int            @default(1) @map("current_revision")
+  createdBy       String         @map("created_by")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator           User               @relation("AlbumCreator", fields: [createdBy], references: [id])
+  photos            Photo[]
+  importJobs        ImportJob[]
+  selectionSessions SelectionSession[]
+  comments          Comment[]
+  reviewers         AlbumReviewer[]
+  revisions         AlbumRevision[]
+  approvalHistory   ApprovalHistory[]
+
+  @@unique([workspaceId, slug])
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, createdAt])
+  @@map("albums")
+}
+
+model Photo {
+  id             String   @id @default(cuid())
+  albumId        String   @map("album_id")
+  sourceFileId   String   @map("source_file_id")
+  sourceProvider String   @map("source_provider")
+  filename       String
+  mimeType       String   @map("mime_type")
+  fileSize       Int      @map("file_size")
+  width          Int?
+  height         Int?
+  checksum       String?
+  sourceMetadata Json?    @map("source_metadata")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  album      Album       @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  selections Selection[]
+  comments   Comment[]
+
+  @@unique([albumId, sourceFileId])
+  @@index([albumId, createdAt, id])
+  @@map("photos")
+}
+
+model ImportJob {
+  id             String          @id @default(cuid())
+  albumId        String          @map("album_id")
+  provider       String
+  status         ImportJobStatus @default(PENDING)
+  totalFiles     Int             @default(0) @map("total_files")
+  processedFiles Int             @default(0) @map("processed_files")
+  failedFiles    Int             @default(0) @map("failed_files")
+  errorDetails   String?         @map("error_details")
+  startedAt      DateTime?       @map("started_at")
+  completedAt    DateTime?       @map("completed_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, createdAt])
+  @@map("import_jobs")
+}
+
+model SelectionSession {
+  id          String                 @id @default(cuid())
+  albumId     String                 @map("album_id")
+  clientName  String?                @map("client_name")
+  clientEmail String?                @map("client_email")
+  status      SelectionSessionStatus @default(DRAFT)
+  submittedAt DateTime?              @map("submitted_at")
+  createdAt   DateTime               @default(now()) @map("created_at")
+  updatedAt   DateTime               @updatedAt @map("updated_at")
+
+  album      Album       @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  selections Selection[]
+  comments   Comment[]
+
+  @@index([albumId])
+  @@map("selection_sessions")
+}
+
+model Selection {
+  id        String          @id @default(cuid())
+  sessionId String          @map("session_id")
+  photoId   String          @map("photo_id")
+  status    SelectionStatus @default(SELECTED)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  session SelectionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  photo   Photo            @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, photoId])
+  @@map("selections")
+}
+
+model Comment {
+  id         String    @id @default(cuid())
+  albumId    String    @map("album_id")
+  photoId    String?   @map("photo_id")
+  sessionId  String?   @map("session_id")
+  parentId   String?   @map("parent_id")
+  authorType String    @map("author_type")
+  authorId   String?   @map("author_id")
+  content    String
+  resolved   Boolean   @default(false)
+  resolvedBy String?   @map("resolved_by")
+  resolvedAt DateTime? @map("resolved_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  album   Album             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  photo   Photo?            @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  session SelectionSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  parent  Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]         @relation("CommentReplies")
+
+  @@index([albumId, photoId])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Plan {
+  id                String          @id @default(cuid())
+  code              String          @unique
+  name              String
+  description       String?
+  priceCents        Int             @map("price_cents")
+  currency          String          @default("usd")
+  interval          BillingInterval @default(MONTHLY)
+  maxAlbums         Int             @map("max_albums")
+  maxPhotosPerAlbum Int             @map("max_photos_per_album")
+  maxTotalPhotos    Int             @map("max_total_photos")
+  stripePriceId     String?         @unique @map("stripe_price_id")
+  features          Json?
+  isActive          Boolean         @default(true) @map("is_active")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  workspaceId          String             @unique @map("workspace_id")
+  planId               String             @map("plan_id")
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId     String?            @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
+  currentPeriodStart   DateTime?          @map("current_period_start")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan      Plan      @relation(fields: [planId], references: [id])
+
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+model Usage {
+  id           String   @id @default(cuid())
+  workspaceId  String   @map("workspace_id")
+  periodStart  DateTime @map("period_start")
+  periodEnd    DateTime @map("period_end")
+  albumsCount  Int      @default(0) @map("albums_count")
+  photosCount  Int      @default(0) @map("photos_count")
+  storageBytes BigInt   @default(0) @map("storage_bytes")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, periodStart])
+  @@index([workspaceId])
+  @@map("usages")
+}
+
+model BillingRecord {
+  id               String   @id @default(cuid())
+  workspaceId      String   @map("workspace_id")
+  stripeEventId    String?  @unique @map("stripe_event_id")
+  stripeInvoiceId  String?  @unique @map("stripe_invoice_id")
+  type             String
+  amountCents      Int      @default(0) @map("amount_cents")
+  currency         String   @default("usd")
+  status           String
+  description      String?
+  hostedInvoiceUrl String?  @map("hosted_invoice_url")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("billing_records")
+}
+
+model WorkspaceInvitation {
+  id          String           @id @default(cuid())
+  workspaceId String           @map("workspace_id")
+  email       String
+  role        WorkspaceRole    @default(MEMBER)
+  token       String           @unique
+  status      InvitationStatus @default(PENDING)
+  invitedById String           @map("invited_by_id")
+  expiresAt   DateTime         @map("expires_at")
+  acceptedAt  DateTime?        @map("accepted_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status])
+  @@index([email])
+  @@map("workspace_invitations")
+}
+
+model AlbumReviewer {
+  id         String         @id @default(cuid())
+  albumId    String         @map("album_id")
+  userId     String?        @map("user_id")
+  email      String
+  name       String?
+  status     ReviewerStatus @default(PENDING)
+  comment    String?
+  reviewedAt DateTime?      @map("reviewed_at")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([albumId, email])
+  @@index([albumId])
+  @@map("album_reviewers")
+}
+
+model AlbumRevision {
+  id             String         @id @default(cuid())
+  albumId        String         @map("album_id")
+  revisionNumber Int            @map("revision_number")
+  title          String
+  notes          String?
+  status         ApprovalStatus @default(PENDING)
+  createdById    String         @map("created_by_id")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  album     Album             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdBy User              @relation("RevisionCreator", fields: [createdById], references: [id])
+  history   ApprovalHistory[]
+
+  @@unique([albumId, revisionNumber])
+  @@index([albumId, createdAt])
+  @@map("album_revisions")
+}
+
+model ApprovalHistory {
+  id         String   @id @default(cuid())
+  albumId    String   @map("album_id")
+  revisionId String?  @map("revision_id")
+  actorId    String?  @map("actor_id")
+  actorEmail String?  @map("actor_email")
+  action     String
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  album    Album          @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  revision AlbumRevision? @relation(fields: [revisionId], references: [id], onDelete: SetNull)
+
+  @@index([albumId, createdAt])
+  @@map("approval_history")
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  workspaceId String    @map("workspace_id")
+  userId      String    @map("user_id")
+  type        String
+  title       String
+  message     String
+  link        String?
+  isRead      Boolean   @default(false) @map("is_read")
+  readAt      DateTime? @map("read_at")
+  metadata    Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("notifications")
+}

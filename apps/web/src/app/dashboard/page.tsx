@@ -1,0 +1,1076 @@
+'use client';
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  AlertTriangle,
+  Aperture,
+  Building2,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  FolderPlus,
+  Heart,
+  Images,
+  Loader2,
+  Lock,
+  MessageCircle,
+  Palette,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  api,
+  ApiClientError,
+  clearToken,
+  generateIdempotencyKey,
+  getErrorMessage,
+  getSavedWorkspaceId,
+  getToken,
+  resolveMediaUrl,
+  setSavedWorkspaceId,
+  type AlbumSummaryDto,
+  type AuthUserDto,
+  type WorkspaceDto,
+  type WorkspaceStatsDto,
+} from '@/lib/api';
+import { StudioNavbar } from '@/components/StudioNavbar';
+
+export default function DashboardPage() {
+  const router = useRouter();
+
+  const [user, setUser] = useState<AuthUserDto | null>(null);
+  const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>('');
+  const [albums, setAlbums] = useState<AlbumSummaryDto[]>([]);
+  const [stats, setStats] = useState<WorkspaceStatsDto | null>(null);
+
+  const [bootstrapping, setBootstrapping] = useState(true);
+  const [loadingAlbums, setLoadingAlbums] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+
+  // Create Workspace modal
+  const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+
+  // Studio Branding modal
+  const [showBrandingModal, setShowBrandingModal] = useState(false);
+  const [brandName, setBrandName] = useState('');
+  const [brandLogoUrl, setBrandLogoUrl] = useState('');
+  const [brandPrimaryColor, setBrandPrimaryColor] = useState('#f59e0b');
+  const [savingBranding, setSavingBranding] = useState(false);
+  const [brandingError, setBrandingError] = useState<string | null>(null);
+
+  // Create Album modal
+  const [showAlbumModal, setShowAlbumModal] = useState(false);
+  const [albumName, setAlbumName] = useState('');
+  const [folderUrl, setFolderUrl] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState('');
+  const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [albumError, setAlbumError] = useState<string | null>(null);
+
+  // Per-album action states
+  const [copiedAlbumId, setCopiedAlbumId] = useState<string | null>(null);
+  const [retryingAlbumId, setRetryingAlbumId] = useState<string | null>(null);
+
+  const activeWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === activeWorkspaceId) || null,
+    [workspaces, activeWorkspaceId],
+  );
+
+  const loadStats = useCallback(async (workspaceId: string) => {
+    if (!workspaceId) {
+      setStats(null);
+      return;
+    }
+    try {
+      const data = await api.workspaces.getStats(workspaceId);
+      setStats(data);
+    } catch {
+      // Non-fatal: overview stats can fail silently without blocking dashboard
+    }
+  }, []);
+
+  const loadAlbums = useCallback(
+    async (workspaceId: string, silent = false) => {
+      if (!workspaceId) return;
+      if (!silent) setLoadingAlbums(true);
+      try {
+        const list = await api.albums.list(workspaceId);
+        setAlbums(list);
+      } catch (err) {
+        if (!silent) {
+          setPageError(getErrorMessage(err, 'Failed to load albums.'));
+        }
+      } finally {
+        if (!silent) setLoadingAlbums(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      router.replace('/login');
+      return;
+    }
+
+    let cancelled = false;
+    async function init() {
+      try {
+        const [me, wsList] = await Promise.all([
+          api.auth.me(),
+          api.workspaces.list(),
+        ]);
+        if (cancelled) return;
+
+        setUser(me);
+        setWorkspaces(wsList);
+
+        const savedId = getSavedWorkspaceId();
+        const initialWs =
+          wsList.find((w) => w.id === savedId) || wsList[0] || null;
+
+        if (initialWs) {
+          setActiveWorkspaceId(initialWs.id);
+          setSavedWorkspaceId(initialWs.id);
+          await Promise.all([
+            loadAlbums(initialWs.id),
+            loadStats(initialWs.id),
+          ]);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiClientError && err.statusCode === 401) {
+          clearToken();
+          router.replace('/login');
+          return;
+        }
+        setPageError(getErrorMessage(err, 'Failed to load studio dashboard.'));
+      } finally {
+        if (!cancelled) setBootstrapping(false);
+      }
+    }
+
+    init();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, loadAlbums, loadStats]);
+
+  const hasImportingAlbums = useMemo(
+    () => albums.some((album) => album.status === 'IMPORTING'),
+    [albums],
+  );
+
+  // Live polling while any album is IMPORTING
+  useEffect(() => {
+    if (!activeWorkspaceId || !hasImportingAlbums) return;
+    const timer = window.setInterval(() => {
+      loadAlbums(activeWorkspaceId, true);
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [activeWorkspaceId, hasImportingAlbums, loadAlbums]);
+
+  const handleWorkspaceChange = async (workspaceId: string) => {
+    setActiveWorkspaceId(workspaceId);
+    setSavedWorkspaceId(workspaceId);
+    setPageError(null);
+    await Promise.all([loadAlbums(workspaceId), loadStats(workspaceId)]);
+  };
+
+  const handleCreateWorkspace = async (event: FormEvent) => {
+    event.preventDefault();
+    setWorkspaceError(null);
+    setCreatingWorkspace(true);
+
+    try {
+      const created = await api.workspaces.create({
+        name: workspaceName.trim(),
+      });
+      setWorkspaces((prev) => [...prev, created]);
+      setActiveWorkspaceId(created.id);
+      setSavedWorkspaceId(created.id);
+      setWorkspaceName('');
+      setShowWorkspaceModal(false);
+      await Promise.all([loadAlbums(created.id), loadStats(created.id)]);
+    } catch (err) {
+      setWorkspaceError(getErrorMessage(err, 'Failed to create workspace.'));
+    } finally {
+      setCreatingWorkspace(false);
+    }
+  };
+
+  const openBrandingModal = () => {
+    if (!activeWorkspace) return;
+    setBrandName(activeWorkspace.branding?.brandName ?? '');
+    setBrandLogoUrl(activeWorkspace.branding?.brandLogoUrl ?? '');
+    setBrandPrimaryColor(
+      activeWorkspace.branding?.brandPrimaryColor ?? '#f59e0b',
+    );
+    setBrandingError(null);
+    setShowBrandingModal(true);
+  };
+
+  const handleSaveBranding = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!activeWorkspaceId) return;
+    setBrandingError(null);
+    setSavingBranding(true);
+    try {
+      const updated = await api.workspaces.updateBranding(activeWorkspaceId, {
+        brandName: brandName.trim() || null,
+        brandLogoUrl: brandLogoUrl.trim() || null,
+        brandPrimaryColor: brandPrimaryColor.trim() || null,
+      });
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.id === updated.id ? updated : w)),
+      );
+      setShowBrandingModal(false);
+    } catch (err) {
+      setBrandingError(getErrorMessage(err, 'Failed to save studio branding.'));
+    } finally {
+      setSavingBranding(false);
+    }
+  };
+
+  const openCreateAlbumModal = () => {
+    setAlbumError(null);
+    setIdempotencyKey(generateIdempotencyKey());
+    setShowAlbumModal(true);
+  };
+
+  const handleFillDemoFolder = () => {
+    if (!albumName.trim()) {
+      setAlbumName('Wedding Demo Gallery');
+    }
+    setFolderUrl('mock://wedding-demo');
+  };
+
+  const handleCreateAlbum = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!activeWorkspaceId) {
+      setAlbumError('Please create or select a workspace first.');
+      return;
+    }
+
+    setAlbumError(null);
+    setCreatingAlbum(true);
+
+    const key = idempotencyKey || generateIdempotencyKey();
+    if (!idempotencyKey) setIdempotencyKey(key);
+
+    try {
+      const created = await api.albums.create(
+        {
+          workspaceId: activeWorkspaceId,
+          name: albumName.trim(),
+          source: {
+            provider: 'google_drive',
+            folderUrl: folderUrl.trim(),
+          },
+        },
+        key,
+      );
+      setAlbums((prev) => {
+        const exists = prev.some((a) => a.id === created.id);
+        return exists
+          ? prev.map((a) => (a.id === created.id ? created : a))
+          : [created, ...prev];
+      });
+      setAlbumName('');
+      setFolderUrl('');
+      setIdempotencyKey('');
+      setShowAlbumModal(false);
+      loadStats(activeWorkspaceId);
+    } catch (err) {
+      setAlbumError(getErrorMessage(err, 'Failed to start album import.'));
+    } finally {
+      setCreatingAlbum(false);
+    }
+  };
+
+  const handleCopyPublicLink = async (album: AlbumSummaryDto) => {
+    if (!album.publicToken) return;
+    const url = `${window.location.origin}/gallery/${album.publicToken}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedAlbumId(album.id);
+      window.setTimeout(() => {
+        setCopiedAlbumId((current) => (current === album.id ? null : current));
+      }, 2000);
+    } catch {
+      setPageError('Could not copy link to clipboard.');
+    }
+  };
+
+  const handleRetryImport = async (albumId: string) => {
+    setRetryingAlbumId(albumId);
+    setPageError(null);
+    try {
+      const updated = await api.albums.retryImport(albumId);
+      setAlbums((prev) => prev.map((a) => (a.id === albumId ? updated : a)));
+    } catch (err) {
+      setPageError(getErrorMessage(err, 'Failed to retry import.'));
+    } finally {
+      setRetryingAlbumId(null);
+    }
+  };
+
+  if (bootstrapping) {
+    return (
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-zinc-400">
+          <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
+          <span className="text-sm">Loading studio workspace...</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <StudioNavbar
+        user={user}
+        rightSlot={
+          <button
+            type="button"
+            onClick={openCreateAlbumModal}
+            disabled={!activeWorkspaceId}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs sm:text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create Album</span>
+          </button>
+        }
+      />
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Workspace bar */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-6">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">
+              Studio Albums
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">
+              Import Google Drive folders and manage public client gallery
+              links.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex items-center">
+              <Building2 className="pointer-events-none absolute left-3 h-4 w-4 text-zinc-500" />
+              <select
+                aria-label="Select workspace"
+                value={activeWorkspaceId}
+                onChange={(e) => handleWorkspaceChange(e.target.value)}
+                disabled={workspaces.length === 0}
+                className="rounded-xl border border-zinc-800 bg-zinc-900 pl-9 pr-8 py-2 text-sm text-zinc-100 outline-none transition focus:border-amber-500/60"
+              >
+                {workspaces.length === 0 ? (
+                  <option value="">No workspaces yet</option>
+                ) : (
+                  workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={openBrandingModal}
+              disabled={!activeWorkspaceId}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Palette className="h-4 w-4 text-amber-400" />
+              <span>Studio Branding</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setWorkspaceError(null);
+                setShowWorkspaceModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
+            >
+              <Plus className="h-4 w-4 text-amber-400" />
+              <span>New Workspace</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Overview Stats */}
+        {activeWorkspaceId && stats && (
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Total Albums</span>
+                <FolderPlus className="h-3.5 w-3.5 text-amber-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {stats.totalAlbums}
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                {stats.readyAlbums} ready
+                {stats.importingAlbums > 0
+                  ? ` · ${stats.importingAlbums} importing`
+                  : ''}
+                {stats.failedAlbums > 0
+                  ? ` · ${stats.failedAlbums} failed`
+                  : ''}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Total Photos</span>
+                <Images className="h-3.5 w-3.5 text-sky-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {stats.totalPhotos}
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Across all albums
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Public / Protected</span>
+                <Lock className="h-3.5 w-3.5 text-emerald-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {stats.publicAlbums}{' '}
+                <span className="text-sm font-normal text-zinc-400">
+                  / {stats.protectedAlbums}
+                </span>
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                {stats.expiredAlbums} expired{' '}
+                {stats.expiredAlbums === 1 ? 'album' : 'albums'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Client Sessions</span>
+                <Users className="h-3.5 w-3.5 text-violet-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {stats.totalSelectionSessions}
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                {stats.submittedSessions} submitted
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4 col-span-2 sm:col-span-1">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Selected & Comments</span>
+                <Heart className="h-3.5 w-3.5 text-rose-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {stats.totalSelectedPhotos}
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                <MessageCircle className="h-3 w-3" />
+                {stats.totalComments}{' '}
+                {stats.totalComments === 1 ? 'comment' : 'comments'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {pageError && (
+          <div className="mt-6 flex items-center justify-between rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <span>{pageError}</span>
+            <button
+              type="button"
+              onClick={() => setPageError(null)}
+              className="text-red-300/80 hover:text-red-200"
+              aria-label="Dismiss error"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Content */}
+        {workspaces.length === 0 ? (
+          <div className="mt-12 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
+            <Building2 className="mx-auto h-10 w-10 text-zinc-500" />
+            <h2 className="mt-4 text-lg font-medium text-zinc-200">
+              Create your first workspace
+            </h2>
+            <p className="mt-1.5 text-sm text-zinc-400 max-w-md mx-auto">
+              Workspaces organize your studio shoots and client albums. Create
+              one to start importing photos.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowWorkspaceModal(true)}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Workspace</span>
+            </button>
+          </div>
+        ) : loadingAlbums ? (
+          <div className="mt-12 flex items-center justify-center py-12 text-zinc-400">
+            <Loader2 className="h-5 w-5 animate-spin text-amber-400 mr-2.5" />
+            <span className="text-sm">Loading albums...</span>
+          </div>
+        ) : albums.length === 0 ? (
+          <div className="mt-12 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
+            <FolderPlus className="mx-auto h-10 w-10 text-zinc-500" />
+            <h2 className="mt-4 text-lg font-medium text-zinc-200">
+              No albums in this workspace
+            </h2>
+            <p className="mt-1.5 text-sm text-zinc-400 max-w-md mx-auto">
+              Import a Google Drive folder or try the built-in demo folder to
+              generate a client gallery.
+            </p>
+            <button
+              type="button"
+              onClick={openCreateAlbumModal}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Album</span>
+            </button>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {albums.map((album) => {
+              const processed = album.importJob?.processedFiles ?? 0;
+              const total = album.importJob?.totalFiles ?? 0;
+              const progressPct =
+                total > 0
+                  ? Math.min(100, Math.round((processed / total) * 100))
+                  : 0;
+
+              return (
+                <article
+                  key={album.id}
+                  className="flex flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 transition hover:border-zinc-700"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="text-base font-semibold text-zinc-100 line-clamp-1">
+                        {album.name}
+                      </h2>
+                      <AlbumStatusBadge status={album.status} />
+                    </div>
+
+                    <p className="mt-1.5 text-xs text-zinc-500">
+                      {album.totalPhotos}{' '}
+                      {album.totalPhotos === 1 ? 'photo' : 'photos'} ·{' '}
+                      {album.isPublic ? 'Public link active' : 'Private'}
+                    </p>
+
+                    {(album.hasPassword || album.expiresAt) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {album.hasPassword && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                            <Lock className="h-2.5 w-2.5" />
+                            Protected
+                          </span>
+                        )}
+                        {album.expiresAt &&
+                          (new Date(album.expiresAt).getTime() <= Date.now() ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-300">
+                              <Clock className="h-2.5 w-2.5" />
+                              Expired
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                              <Clock className="h-2.5 w-2.5" />
+                              Expires{' '}
+                              {new Date(album.expiresAt).toLocaleDateString()}
+                            </span>
+                          ))}
+                      </div>
+                    )}
+
+                    {album.status === 'IMPORTING' && (
+                      <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                        <div className="flex items-center justify-between text-xs text-amber-300">
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Importing photos...
+                          </span>
+                          <span className="font-mono">
+                            {processed} / {total || '—'}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                          <div
+                            className="h-full rounded-full bg-amber-400 transition-all duration-300"
+                            style={{
+                              width: `${total > 0 ? progressPct : 25}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {album.status === 'FAILED' && (
+                      <div className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 p-3">
+                        <div className="flex items-start gap-2 text-xs text-red-300">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <p className="line-clamp-3">
+                            {album.importJob?.errorDetails ||
+                              'Import failed. Check folder permissions and retry.'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-2 pt-4 border-t border-zinc-800/80">
+                    {album.status === 'READY' && (
+                      <>
+                        <Link
+                          href={`/dashboard/albums/${album.id}`}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+                        >
+                          <Images className="h-3.5 w-3.5" />
+                          <span>View Photos</span>
+                        </Link>
+                        {album.publicToken && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPublicLink(album)}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white"
+                          >
+                            {copiedAlbumId === album.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                <span className="text-emerald-300">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Copy Public Link</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {album.status === 'IMPORTING' && (
+                      <Link
+                        href={`/dashboard/albums/${album.id}`}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>Open Album</span>
+                      </Link>
+                    )}
+
+                    {album.status === 'FAILED' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleRetryImport(album.id)}
+                          disabled={retryingAlbumId === album.id}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+                        >
+                          {retryingAlbumId === album.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          )}
+                          <span>Retry Import</span>
+                        </button>
+                        <Link
+                          href={`/dashboard/albums/${album.id}`}
+                          className="inline-flex items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+                        >
+                          Details
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* Create Workspace Modal */}
+      {showWorkspaceModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create workspace"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">
+                Create Workspace
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowWorkspaceModal(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {workspaceError && (
+              <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                {workspaceError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateWorkspace} className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="workspace-name"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
+                  Workspace Name
+                </label>
+                <input
+                  id="workspace-name"
+                  type="text"
+                  required
+                  value={workspaceName}
+                  onChange={(e) => setWorkspaceName(e.target.value)}
+                  placeholder="e.g. Studio Lumière"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowWorkspaceModal(false)}
+                  className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingWorkspace}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-60"
+                >
+                  {creatingWorkspace && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  <span>Create</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create Album Modal */}
+      {showAlbumModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create album"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">Create Album</h2>
+              <button
+                type="button"
+                onClick={() => setShowAlbumModal(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-zinc-400">
+              Import photos asynchronously from a Google Drive folder.
+            </p>
+
+            {albumError && (
+              <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                {albumError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateAlbum} className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="album-name"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
+                  Album Name
+                </label>
+                <input
+                  id="album-name"
+                  type="text"
+                  required
+                  value={albumName}
+                  onChange={(e) => setAlbumName(e.target.value)}
+                  placeholder="e.g. Minh & Linh Wedding"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="folder-url"
+                    className="block text-xs font-medium text-zinc-300"
+                  >
+                    Google Drive Folder URL
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleFillDemoFolder}
+                    className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300 transition hover:bg-amber-500/20"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>Fill Demo Folder (mock://wedding-demo)</span>
+                  </button>
+                </div>
+                <input
+                  id="folder-url"
+                  type="text"
+                  required
+                  value={folderUrl}
+                  onChange={(e) => setFolderUrl(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/... or mock://wedding-demo"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAlbumModal(false)}
+                  className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingAlbum}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-60"
+                >
+                  {creatingAlbum && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  <span>Start Import</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Studio Branding Modal */}
+      {showBrandingModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Studio branding"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">
+                Studio Branding
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowBrandingModal(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-zinc-400">
+              Customize how your studio appears in public client galleries.
+            </p>
+
+            {brandingError && (
+              <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                {brandingError}
+              </div>
+            )}
+
+            {/* Live Header Preview */}
+            <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-500 mb-2">
+                Client Gallery Header Preview
+              </p>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/80 bg-zinc-900/70 px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {brandLogoUrl.trim() ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={resolveMediaUrl(brandLogoUrl.trim())}
+                      alt={brandName.trim() || 'Studio logo'}
+                      className="h-7 w-7 rounded-md object-contain bg-zinc-800"
+                    />
+                  ) : (
+                    <Aperture
+                      className="h-5 w-5 shrink-0"
+                      style={{ color: brandPrimaryColor || '#f59e0b' }}
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {brandName.trim() ||
+                        activeWorkspace?.name ||
+                        'Your Studio'}
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      Sample Client Album
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-zinc-950"
+                  style={{ backgroundColor: brandPrimaryColor || '#f59e0b' }}
+                >
+                  Submit Selection
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveBranding} className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="brand-name"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
+                  Brand Name
+                </label>
+                <input
+                  id="brand-name"
+                  type="text"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  placeholder="e.g. Studio Lumière"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="brand-logo-url"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
+                  Logo URL
+                </label>
+                <input
+                  id="brand-logo-url"
+                  type="url"
+                  value={brandLogoUrl}
+                  onChange={(e) => setBrandLogoUrl(e.target.value)}
+                  placeholder="https://example.com/logo.png"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="brand-primary-color"
+                  className="block text-xs font-medium text-zinc-300 mb-1.5"
+                >
+                  Primary Accent Color
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="color"
+                    aria-label="Primary accent color picker"
+                    value={
+                      /^#[0-9a-fA-F]{6}$/.test(brandPrimaryColor)
+                        ? brandPrimaryColor
+                        : '#f59e0b'
+                    }
+                    onChange={(e) => setBrandPrimaryColor(e.target.value)}
+                    className="h-10 w-12 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-950 p-1"
+                  />
+                  <input
+                    id="brand-primary-color"
+                    type="text"
+                    value={brandPrimaryColor}
+                    onChange={(e) => setBrandPrimaryColor(e.target.value)}
+                    placeholder="#f59e0b"
+                    className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBrandingModal(false)}
+                  className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingBranding}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-60"
+                >
+                  {savingBranding && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  <span>Save Branding</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AlbumStatusBadge({ status }: { status: AlbumSummaryDto['status'] }) {
+  if (status === 'READY') {
+    return (
+      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+        Ready
+      </span>
+    );
+  }
+  if (status === 'IMPORTING') {
+    return (
+      <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+        Importing
+      </span>
+    );
+  }
+  return (
+    <span className="shrink-0 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-[11px] font-medium text-red-300">
+      Failed
+    </span>
+  );
+}
