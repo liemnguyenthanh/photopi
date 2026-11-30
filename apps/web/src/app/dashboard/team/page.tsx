@@ -49,8 +49,28 @@ import { StudioNavbar } from '@/components/StudioNavbar';
 
 const ASSIGNABLE_ROLES: WorkspaceRole[] = ['ADMIN', 'MEMBER', 'REVIEWER'];
 
+function roleLabel(role: WorkspaceRole): string {
+  const labels: Record<WorkspaceRole, string> = {
+    OWNER: 'Chủ sở hữu',
+    ADMIN: 'Quản trị viên',
+    MEMBER: 'Thành viên',
+    REVIEWER: 'Người duyệt ảnh',
+  };
+  return labels[role];
+}
+
+function invitationStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    PENDING: 'Đang chờ',
+    ACCEPTED: 'Đã chấp nhận',
+    REVOKED: 'Đã thu hồi',
+    EXPIRED: 'Đã hết hạn',
+  };
+  return labels[status] || status;
+}
+
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
+  return new Date(iso).toLocaleDateString('vi-VN', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -127,10 +147,7 @@ export default function TeamPage() {
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(
-          err,
-          'Failed to load workspace team & domain settings.',
-        ),
+        text: getErrorMessage(err, 'Không thể tải cài đặt nhóm và tên miền.'),
       });
     } finally {
       setLoadingWorkspaceData(false);
@@ -171,7 +188,7 @@ export default function TeamPage() {
         }
         setBanner({
           type: 'error',
-          text: getErrorMessage(err, 'Failed to load team page.'),
+          text: getErrorMessage(err, 'Không thể tải trang nhóm.'),
         });
       } finally {
         if (!cancelled) setBootstrapping(false);
@@ -207,12 +224,12 @@ export default function TeamPage() {
       setInviteEmail('');
       setBanner({
         type: 'success',
-        text: `Invitation sent to ${created.email} as ${created.role}.`,
+        text: `Đã gửi lời mời đến ${created.email} với vai trò ${created.role}.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to invite member.'),
+        text: getErrorMessage(err, 'Không thể gửi lời mời thành viên.'),
       });
     } finally {
       setInviting(false);
@@ -228,12 +245,12 @@ export default function TeamPage() {
       setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
       setBanner({
         type: 'success',
-        text: `Updated ${updated.name || updated.email}'s role to ${updated.role}.`,
+        text: `Đã cập nhật vai trò của ${updated.name || updated.email} thành ${updated.role}.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to update member role.'),
+        text: getErrorMessage(err, 'Không thể cập nhật vai trò thành viên.'),
       });
     } finally {
       setUpdatingMemberId(null);
@@ -249,12 +266,12 @@ export default function TeamPage() {
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
       setBanner({
         type: 'info',
-        text: `Removed ${member.name || member.email} from the workspace.`,
+        text: `Đã xóa ${member.name || member.email} khỏi không gian làm việc.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to remove member.'),
+        text: getErrorMessage(err, 'Không thể xóa thành viên.'),
       });
     } finally {
       setRemovingMemberId(null);
@@ -270,12 +287,12 @@ export default function TeamPage() {
       setInvitations((prev) => prev.filter((inv) => inv.id !== invitation.id));
       setBanner({
         type: 'info',
-        text: `Revoked invitation for ${invitation.email}.`,
+        text: `Đã thu hồi lời mời gửi đến ${invitation.email}.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to revoke invitation.'),
+        text: getErrorMessage(err, 'Không thể thu hồi lời mời.'),
       });
     } finally {
       setRevokingInvitationId(null);
@@ -295,12 +312,12 @@ export default function TeamPage() {
       setDomainInput(updated.customDomain || cleaned);
       setBanner({
         type: 'success',
-        text: `Custom domain ${updated.customDomain} saved. Add the DNS TXT record below to verify ownership.`,
+        text: `Đã lưu tên miền ${updated.customDomain}. Thêm bản ghi DNS TXT bên dưới để xác minh quyền sở hữu.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to save custom domain.'),
+        text: getErrorMessage(err, 'Không thể lưu tên miền tùy chỉnh.'),
       });
     } finally {
       setSavingDomain(false);
@@ -317,13 +334,13 @@ export default function TeamPage() {
       setBanner({
         type: updated.verified ? 'success' : 'info',
         text: updated.verified
-          ? `Domain ${updated.customDomain} is verified and active!`
-          : 'DNS verification record not found yet. Please wait for DNS propagation and try again.',
+          ? `Tên miền ${updated.customDomain} đã được xác minh và kích hoạt!`
+          : 'Chưa tìm thấy bản ghi DNS xác minh. Hãy đợi DNS cập nhật rồi thử lại.',
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Domain verification failed.'),
+        text: getErrorMessage(err, 'Xác minh tên miền thất bại.'),
       });
     } finally {
       setVerifyingDomain(false);
@@ -340,12 +357,12 @@ export default function TeamPage() {
       setDomainInput('');
       setBanner({
         type: 'info',
-        text: 'Custom domain removed from this workspace.',
+        text: 'Đã gỡ tên miền tùy chỉnh khỏi không gian làm việc.',
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to remove custom domain.'),
+        text: getErrorMessage(err, 'Không thể gỡ tên miền tùy chỉnh.'),
       });
     } finally {
       setDeletingDomain(false);
@@ -393,25 +410,25 @@ export default function TeamPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-white">
-              Team &amp; Custom Domain
+              Nhóm &amp; Tên miền riêng
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Manage workspace collaborators, pending invitations, and your
-              custom gallery domain.
+              Quản lý cộng tác viên, lời mời đang chờ và tên miền riêng cho thư
+              viện khách hàng.
             </p>
           </div>
 
           <div className="relative flex items-center">
             <Building2 className="pointer-events-none absolute left-3 h-4 w-4 text-zinc-500" />
             <select
-              aria-label="Select workspace"
+              aria-label="Chọn không gian làm việc"
               value={activeWorkspaceId}
               onChange={(e) => handleWorkspaceChange(e.target.value)}
               disabled={workspaces.length === 0}
               className="rounded-xl border border-zinc-800 bg-zinc-900 pl-9 pr-8 py-2 text-sm text-zinc-100 outline-none transition focus:border-amber-500/60"
             >
               {workspaces.length === 0 ? (
-                <option value="">No workspaces</option>
+                <option value="">Chưa có không gian làm việc</option>
               ) : (
                 workspaces.map((ws) => (
                   <option key={ws.id} value={ws.id}>
@@ -448,7 +465,7 @@ export default function TeamPage() {
               type="button"
               onClick={() => setBanner(null)}
               className="ml-4 rounded-lg p-1 text-current/70 hover:bg-white/5 hover:text-current"
-              aria-label="Dismiss message"
+              aria-label="Đóng thông báo"
             >
               <X className="h-4 w-4" />
             </button>
@@ -458,7 +475,9 @@ export default function TeamPage() {
         {loadingWorkspaceData ? (
           <div className="mt-10 flex items-center justify-center py-16 text-zinc-400">
             <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-amber-400" />
-            <span className="text-sm">Loading workspace settings...</span>
+            <span className="text-sm">
+              Đang tải cài đặt không gian làm việc...
+            </span>
           </div>
         ) : (
           <div className="mt-8 grid gap-8 lg:grid-cols-3">
@@ -472,11 +491,11 @@ export default function TeamPage() {
                   </div>
                   <div>
                     <h2 className="text-base font-semibold text-white">
-                      Invite Team Member
+                      Mời thành viên
                     </h2>
                     <p className="text-xs text-zinc-400">
-                      Send an invitation to collaborate on albums and client
-                      reviews.
+                      Gửi lời mời cộng tác quản lý album và duyệt ảnh cùng khách
+                      hàng.
                     </p>
                   </div>
                 </div>
@@ -497,7 +516,7 @@ export default function TeamPage() {
                     />
                   </div>
                   <select
-                    aria-label="Invitation role"
+                    aria-label="Vai trò trong lời mời"
                     value={inviteRole}
                     onChange={(e) =>
                       setInviteRole(e.target.value as WorkspaceRole)
@@ -506,7 +525,7 @@ export default function TeamPage() {
                   >
                     {ASSIGNABLE_ROLES.map((role) => (
                       <option key={role} value={role}>
-                        {role}
+                        {roleLabel(role)}
                       </option>
                     ))}
                   </select>
@@ -520,7 +539,7 @@ export default function TeamPage() {
                     ) : (
                       <UserPlus className="h-4 w-4" />
                     )}
-                    <span>{inviting ? 'Sending...' : 'Gửi lời mời'}</span>
+                    <span>{inviting ? 'Đang gửi...' : 'Gửi lời mời'}</span>
                   </button>
                 </form>
               </section>
@@ -534,12 +553,10 @@ export default function TeamPage() {
                     </div>
                     <div>
                       <h2 className="text-base font-semibold text-white">
-                        Team Members
+                        Thành viên nhóm
                       </h2>
                       <p className="text-xs text-zinc-400">
-                        {members.length}{' '}
-                        {members.length === 1 ? 'member' : 'members'} in this
-                        workspace
+                        {members.length} thành viên trong không gian làm việc
                       </p>
                     </div>
                   </div>
@@ -547,7 +564,7 @@ export default function TeamPage() {
 
                 {members.length === 0 ? (
                   <p className="mt-6 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 py-8 text-center text-sm text-zinc-500">
-                    No team members found for this workspace.
+                    Không tìm thấy thành viên nào trong không gian làm việc này.
                   </p>
                 ) : (
                   <div className="mt-5 divide-y divide-zinc-800/80 rounded-xl border border-zinc-800/80 bg-zinc-950/50">
@@ -566,7 +583,7 @@ export default function TeamPage() {
                               </p>
                               {isSelf && (
                                 <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
-                                  You
+                                  Bạn
                                 </span>
                               )}
                             </div>
@@ -580,7 +597,7 @@ export default function TeamPage() {
                               <span
                                 className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium ${getRoleBadgeClass(member.role)}`}
                               >
-                                OWNER
+                                {roleLabel(member.role)}
                               </span>
                             ) : (
                               <select
@@ -597,7 +614,7 @@ export default function TeamPage() {
                               >
                                 {ASSIGNABLE_ROLES.map((role) => (
                                   <option key={role} value={role}>
-                                    {role}
+                                    {roleLabel(role)}
                                   </option>
                                 ))}
                               </select>
@@ -609,14 +626,14 @@ export default function TeamPage() {
                                 onClick={() => handleRemoveMember(member)}
                                 disabled={removingMemberId === member.id}
                                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                                title="Remove member"
+                                title="Xóa thành viên"
                               >
                                 {removingMemberId === member.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
                                   <Trash2 className="h-3.5 w-3.5" />
                                 )}
-                                <span className="hidden sm:inline">Remove</span>
+                                <span className="hidden sm:inline">Xóa</span>
                               </button>
                             )}
                           </div>
@@ -630,15 +647,15 @@ export default function TeamPage() {
               {/* Pending Invitations */}
               <section className="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-6">
                 <h2 className="text-base font-semibold text-white">
-                  Pending Invitations
+                  Lời mời đang chờ
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                  Invitations waiting to be accepted by recipients.
+                  Lời mời đang chờ người nhận chấp nhận.
                 </p>
 
                 {invitations.length === 0 ? (
                   <p className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 py-6 text-center text-sm text-zinc-500">
-                    No pending invitations.
+                    Không có lời mời nào đang chờ.
                   </p>
                 ) : (
                   <div className="mt-4 divide-y divide-zinc-800/80 rounded-xl border border-zinc-800/80 bg-zinc-950/50">
@@ -659,8 +676,8 @@ export default function TeamPage() {
                             </span>
                           </div>
                           <p className="mt-0.5 text-xs text-zinc-500">
-                            Status: {inv.status} · Expires{' '}
-                            {formatDate(inv.expiresAt)}
+                            Trạng thái: {invitationStatusLabel(inv.status)} ·
+                            Hết hạn vào {formatDate(inv.expiresAt)}
                           </p>
                         </div>
 
@@ -675,7 +692,7 @@ export default function TeamPage() {
                           ) : (
                             <X className="h-3.5 w-3.5" />
                           )}
-                          <span>Revoke</span>
+                          <span>Thu hồi</span>
                         </button>
                       </div>
                     ))}
@@ -694,10 +711,10 @@ export default function TeamPage() {
                     </div>
                     <div>
                       <h2 className="text-base font-semibold text-white">
-                        Custom Domain
+                        Tên miền riêng
                       </h2>
                       <p className="text-xs text-zinc-400">
-                        Serve client galleries on your own domain.
+                        Dùng tên miền riêng của bạn cho thư viện ảnh khách hàng.
                       </p>
                     </div>
                   </div>
@@ -709,7 +726,7 @@ export default function TeamPage() {
                           : 'border-amber-500/30 bg-amber-500/15 text-amber-300'
                       }`}
                     >
-                      {domainInfo.verified ? 'Verified' : 'Pending DNS'}
+                      {domainInfo.verified ? 'Đã xác minh' : 'Đang chờ DNS'}
                     </span>
                   )}
                 </div>
@@ -720,7 +737,7 @@ export default function TeamPage() {
                       htmlFor="custom-domain-input"
                       className="block text-xs font-medium text-zinc-400"
                     >
-                      Domain hostname
+                      Tên miền
                     </label>
                     <input
                       id="custom-domain-input"
@@ -743,8 +760,8 @@ export default function TeamPage() {
                     )}
                     <span>
                       {domainInfo?.customDomain
-                        ? 'Update Domain'
-                        : 'Save Domain'}
+                        ? 'Cập nhật tên miền'
+                        : 'Lưu tên miền'}
                     </span>
                   </button>
                 </form>
@@ -753,18 +770,18 @@ export default function TeamPage() {
                   <div className="mt-6 space-y-4 border-t border-zinc-800/80 pt-5">
                     <div>
                       <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                        DNS TXT Verification Record
+                        Bản ghi DNS TXT xác minh
                       </h3>
                       <p className="mt-1 text-xs text-zinc-500">
-                        Add this TXT record to your DNS provider, then click
-                        Verify Domain.
+                        Thêm bản ghi TXT này vào nhà cung cấp DNS, sau đó chọn
+                        Xác minh tên miền.
                       </p>
                     </div>
 
                     <div className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs">
                       <div>
                         <span className="text-zinc-500">
-                          Record Name / Host
+                          Tên bản ghi / Máy chủ
                         </span>
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <code className="truncate font-mono text-zinc-200">
@@ -778,7 +795,7 @@ export default function TeamPage() {
                                 handleCopy('name', domainInfo.dnsRecordName!)
                               }
                               className="shrink-0 rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                              aria-label="Copy DNS record name"
+                              aria-label="Sao chép tên bản ghi DNS"
                             >
                               {copiedField === 'name' ? (
                                 <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -791,7 +808,7 @@ export default function TeamPage() {
                       </div>
 
                       <div className="border-t border-zinc-800/80 pt-2.5">
-                        <span className="text-zinc-500">TXT Value</span>
+                        <span className="text-zinc-500">Giá trị TXT</span>
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <code className="truncate font-mono text-amber-300">
                             {domainInfo.dnsRecordValue ||
@@ -810,7 +827,7 @@ export default function TeamPage() {
                                 )
                               }
                               className="shrink-0 rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                              aria-label="Copy DNS record value"
+                              aria-label="Sao chép giá trị bản ghi DNS"
                             >
                               {copiedField === 'value' ? (
                                 <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -836,7 +853,9 @@ export default function TeamPage() {
                           <ShieldCheck className="h-3.5 w-3.5" />
                         )}
                         <span>
-                          {verifyingDomain ? 'Verifying...' : 'Verify Domain'}
+                          {verifyingDomain
+                            ? 'Đang xác minh...'
+                            : 'Xác minh tên miền'}
                         </span>
                       </button>
 
@@ -851,7 +870,7 @@ export default function TeamPage() {
                         ) : (
                           <Trash2 className="h-3.5 w-3.5" />
                         )}
-                        <span>Remove Domain</span>
+                        <span>Gỡ tên miền</span>
                       </button>
                     </div>
                   </div>

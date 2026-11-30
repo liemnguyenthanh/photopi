@@ -162,7 +162,9 @@ export default function DashboardPage() {
           router.replace('/login');
           return;
         }
-        setPageError(getErrorMessage(err, 'Failed to load studio dashboard.'));
+        setPageError(
+          getErrorMessage(err, 'Không thể tải bảng điều khiển studio.'),
+        );
       } finally {
         if (!cancelled) setBootstrapping(false);
       }
@@ -211,7 +213,9 @@ export default function DashboardPage() {
       setShowWorkspaceModal(false);
       await Promise.all([loadAlbums(created.id), loadStats(created.id)]);
     } catch (err) {
-      setWorkspaceError(getErrorMessage(err, 'Failed to create workspace.'));
+      setWorkspaceError(
+        getErrorMessage(err, 'Không thể tạo không gian làm việc.'),
+      );
     } finally {
       setCreatingWorkspace(false);
     }
@@ -244,7 +248,7 @@ export default function DashboardPage() {
       );
       setShowBrandingModal(false);
     } catch (err) {
-      setBrandingError(getErrorMessage(err, 'Failed to save studio branding.'));
+      setBrandingError(getErrorMessage(err, 'Không thể lưu nhận diện studio.'));
     } finally {
       setSavingBranding(false);
     }
@@ -266,7 +270,7 @@ export default function DashboardPage() {
   const handleCreateAlbum = async (event: FormEvent) => {
     event.preventDefault();
     if (!activeWorkspaceId) {
-      setAlbumError('Please create or select a workspace first.');
+      setAlbumError('Vui lòng tạo hoặc chọn không gian làm việc trước.');
       return;
     }
 
@@ -300,7 +304,7 @@ export default function DashboardPage() {
       setShowAlbumModal(false);
       loadStats(activeWorkspaceId);
     } catch (err) {
-      setAlbumError(getErrorMessage(err, 'Failed to start album import.'));
+      setAlbumError(getErrorMessage(err, 'Không thể bắt đầu nhập album.'));
     } finally {
       setCreatingAlbum(false);
     }
@@ -316,7 +320,7 @@ export default function DashboardPage() {
         setCopiedAlbumId((current) => (current === album.id ? null : current));
       }, 2000);
     } catch {
-      setPageError('Could not copy link to clipboard.');
+      setPageError('Không thể sao chép liên kết.');
     }
   };
 
@@ -327,7 +331,7 @@ export default function DashboardPage() {
       const updated = await api.albums.retryImport(albumId);
       setAlbums((prev) => prev.map((a) => (a.id === albumId ? updated : a)));
     } catch (err) {
-      setPageError(getErrorMessage(err, 'Failed to retry import.'));
+      setPageError(getErrorMessage(err, 'Không thể thử nhập lại.'));
     } finally {
       setRetryingAlbumId(null);
     }
@@ -380,7 +384,7 @@ export default function DashboardPage() {
             <div className="relative flex items-center">
               <Building2 className="pointer-events-none absolute left-3 h-4 w-4 text-zinc-500" />
               <select
-                aria-label="Select workspace"
+                aria-label="Chọn không gian làm việc"
                 value={activeWorkspaceId}
                 onChange={(e) => handleWorkspaceChange(e.target.value)}
                 disabled={workspaces.length === 0}
@@ -405,7 +409,7 @@ export default function DashboardPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Palette className="h-4 w-4 text-amber-400" />
-              <span>Studio Branding</span>
+              <span>Nhận diện studio</span>
             </button>
 
             <button
@@ -434,12 +438,12 @@ export default function DashboardPage() {
                 {stats.totalAlbums}
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                {stats.readyAlbums} ready
+                {stats.readyAlbums} sẵn sàng
                 {stats.importingAlbums > 0
-                  ? ` · ${stats.importingAlbums} importing`
+                  ? ` · ${stats.importingAlbums} đang nhập`
                   : ''}
                 {stats.failedAlbums > 0
-                  ? ` · ${stats.failedAlbums} failed`
+                  ? ` · ${stats.failedAlbums} thất bại`
                   : ''}
               </p>
             </div>
@@ -453,13 +457,13 @@ export default function DashboardPage() {
                 {stats.totalPhotos}
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                Across all albums
+                Trong tất cả album
               </p>
             </div>
 
             <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
               <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Public / Protected</span>
+                <span>Công khai / Có bảo vệ</span>
                 <Lock className="h-3.5 w-3.5 text-emerald-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold text-white">
@@ -469,8 +473,7 @@ export default function DashboardPage() {
                 </span>
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                {stats.expiredAlbums} expired{' '}
-                {stats.expiredAlbums === 1 ? 'album' : 'albums'}
+                {stats.expiredAlbums} album đã hết hạn
               </p>
             </div>
 
@@ -483,13 +486,13 @@ export default function DashboardPage() {
                 {stats.totalSelectionSessions}
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                {stats.submittedSessions} submitted
+                {stats.submittedSessions} lượt đã gửi
               </p>
             </div>
 
             <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4 col-span-2 sm:col-span-1">
               <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Selected & Comments</span>
+                <span>Ảnh đã chọn & Bình luận</span>
                 <Heart className="h-3.5 w-3.5 text-rose-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold text-white">
@@ -497,8 +500,7 @@ export default function DashboardPage() {
               </p>
               <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-500">
                 <MessageCircle className="h-3 w-3" />
-                {stats.totalComments}{' '}
-                {stats.totalComments === 1 ? 'comment' : 'comments'}
+                {stats.totalComments} bình luận
               </p>
             </div>
           </div>
@@ -511,7 +513,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setPageError(null)}
               className="text-red-300/80 hover:text-red-200"
-              aria-label="Dismiss error"
+              aria-label="Đóng thông báo lỗi"
             >
               <X className="h-4 w-4" />
             </button>
@@ -523,11 +525,11 @@ export default function DashboardPage() {
           <div className="mt-12 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
             <Building2 className="mx-auto h-10 w-10 text-zinc-500" />
             <h2 className="mt-4 text-lg font-medium text-zinc-200">
-              Create your first workspace
+              Tạo không gian làm việc đầu tiên
             </h2>
             <p className="mt-1.5 text-sm text-zinc-400 max-w-md mx-auto">
-              Workspaces organize your studio shoots and client albums. Create
-              one to start importing photos.
+              Không gian làm việc giúp sắp xếp các buổi chụp và album khách
+              hàng. Hãy tạo một không gian để bắt đầu nhập ảnh.
             </p>
             <button
               type="button"
@@ -535,7 +537,7 @@ export default function DashboardPage() {
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
             >
               <Plus className="h-4 w-4" />
-              <span>Create Workspace</span>
+              <span>Tạo không gian làm việc</span>
             </button>
           </div>
         ) : loadingAlbums ? (
@@ -547,11 +549,11 @@ export default function DashboardPage() {
           <div className="mt-12 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
             <FolderPlus className="mx-auto h-10 w-10 text-zinc-500" />
             <h2 className="mt-4 text-lg font-medium text-zinc-200">
-              No albums in this workspace
+              Không có album nào trong không gian làm việc này
             </h2>
             <p className="mt-1.5 text-sm text-zinc-400 max-w-md mx-auto">
-              Import a Google Drive folder or try the built-in demo folder to
-              generate a client gallery.
+              Nhập thư mục Google Drive hoặc dùng thư mục mẫu để tạo thư viện
+              ảnh cho khách hàng.
             </p>
             <button
               type="button"
@@ -586,9 +588,8 @@ export default function DashboardPage() {
                     </div>
 
                     <p className="mt-1.5 text-xs text-zinc-500">
-                      {album.totalPhotos}{' '}
-                      {album.totalPhotos === 1 ? 'photo' : 'photos'} ·{' '}
-                      {album.isPublic ? 'Public link active' : 'Private'}
+                      {album.totalPhotos} ảnh ·{' '}
+                      {album.isPublic ? 'Đang công khai' : 'Riêng tư'}
                     </p>
 
                     {(album.hasPassword || album.expiresAt) && (
@@ -596,20 +597,22 @@ export default function DashboardPage() {
                         {album.hasPassword && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
                             <Lock className="h-2.5 w-2.5" />
-                            Protected
+                            Có bảo vệ
                           </span>
                         )}
                         {album.expiresAt &&
                           (new Date(album.expiresAt).getTime() <= Date.now() ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-300">
                               <Clock className="h-2.5 w-2.5" />
-                              Expired
+                              Đã hết hạn
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
                               <Clock className="h-2.5 w-2.5" />
-                              Expires{' '}
-                              {new Date(album.expiresAt).toLocaleDateString()}
+                              Hết hạn vào{' '}
+                              {new Date(album.expiresAt).toLocaleDateString(
+                                'vi-VN',
+                              )}
                             </span>
                           ))}
                       </div>
@@ -620,7 +623,7 @@ export default function DashboardPage() {
                         <div className="flex items-center justify-between text-xs text-amber-300">
                           <span className="inline-flex items-center gap-1.5 font-medium">
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Importing photos...
+                            Đang nhập ảnh...
                           </span>
                           <span className="font-mono">
                             {processed} / {total || '—'}
@@ -643,7 +646,7 @@ export default function DashboardPage() {
                           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                           <p className="line-clamp-3">
                             {album.importJob?.errorDetails ||
-                              'Import failed. Check folder permissions and retry.'}
+                              'Nhập ảnh thất bại. Hãy kiểm tra quyền truy cập thư mục rồi thử lại.'}
                           </p>
                         </div>
                       </div>
@@ -669,7 +672,9 @@ export default function DashboardPage() {
                             {copiedAlbumId === album.id ? (
                               <>
                                 <Check className="h-3.5 w-3.5 text-emerald-400" />
-                                <span className="text-emerald-300">Copied</span>
+                                <span className="text-emerald-300">
+                                  Đã sao chép
+                                </span>
                               </>
                             ) : (
                               <>
@@ -711,7 +716,7 @@ export default function DashboardPage() {
                           href={`/dashboard/albums/${album.id}`}
                           className="inline-flex items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
                         >
-                          Details
+                          Chi tiết
                         </Link>
                       </>
                     )}
@@ -729,7 +734,7 @@ export default function DashboardPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Create workspace"
+          aria-label="Tạo không gian làm việc"
         >
           <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -757,7 +762,7 @@ export default function DashboardPage() {
                   htmlFor="workspace-name"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Workspace Name
+                  Tên không gian làm việc
                 </label>
                 <input
                   id="workspace-name"
@@ -765,7 +770,7 @@ export default function DashboardPage() {
                   required
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="e.g. Studio Lumière"
+                  placeholder="Ví dụ: Studio Lumière"
                   className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
                 />
               </div>
@@ -776,7 +781,7 @@ export default function DashboardPage() {
                   onClick={() => setShowWorkspaceModal(false)}
                   className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
@@ -786,7 +791,7 @@ export default function DashboardPage() {
                   {creatingWorkspace && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
-                  <span>Create</span>
+                  <span>Tạo mới</span>
                 </button>
               </div>
             </form>
@@ -800,7 +805,7 @@ export default function DashboardPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Create album"
+          aria-label="Tạo album"
         >
           <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -814,7 +819,7 @@ export default function DashboardPage() {
               </button>
             </div>
             <p className="mt-1 text-xs text-zinc-400">
-              Import photos asynchronously from a Google Drive folder.
+              Nhập ảnh từ thư mục Google Drive trong nền.
             </p>
 
             {albumError && (
@@ -829,7 +834,7 @@ export default function DashboardPage() {
                   htmlFor="album-name"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Album Name
+                  Tên album
                 </label>
                 <input
                   id="album-name"
@@ -837,7 +842,7 @@ export default function DashboardPage() {
                   required
                   value={albumName}
                   onChange={(e) => setAlbumName(e.target.value)}
-                  placeholder="e.g. Minh & Linh Wedding"
+                  placeholder="Ví dụ: Đám cưới Minh & Linh"
                   className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
                 />
               </div>
@@ -848,7 +853,7 @@ export default function DashboardPage() {
                     htmlFor="folder-url"
                     className="block text-xs font-medium text-zinc-300"
                   >
-                    Google Drive Folder URL
+                    Liên kết thư mục Google Drive
                   </label>
                   <button
                     type="button"
@@ -865,7 +870,7 @@ export default function DashboardPage() {
                   required
                   value={folderUrl}
                   onChange={(e) => setFolderUrl(e.target.value)}
-                  placeholder="https://drive.google.com/drive/folders/... or mock://wedding-demo"
+                  placeholder="https://drive.google.com/drive/folders/... hoặc mock://wedding-demo"
                   className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
                 />
               </div>
@@ -876,7 +881,7 @@ export default function DashboardPage() {
                   onClick={() => setShowAlbumModal(false)}
                   className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
@@ -900,7 +905,7 @@ export default function DashboardPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Studio branding"
+          aria-label="Nhận diện studio"
         >
           <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -916,7 +921,8 @@ export default function DashboardPage() {
               </button>
             </div>
             <p className="mt-1 text-xs text-zinc-400">
-              Customize how your studio appears in public client galleries.
+              Tùy chỉnh cách studio của bạn hiển thị trong thư viện ảnh dành cho
+              khách hàng.
             </p>
 
             {brandingError && (
@@ -928,7 +934,7 @@ export default function DashboardPage() {
             {/* Live Header Preview */}
             <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
               <p className="text-[10px] uppercase tracking-wider text-zinc-500 mb-2">
-                Client Gallery Header Preview
+                Xem trước phần đầu thư viện khách hàng
               </p>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/80 bg-zinc-900/70 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -936,7 +942,7 @@ export default function DashboardPage() {
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={resolveMediaUrl(brandLogoUrl.trim())}
-                      alt={brandName.trim() || 'Studio logo'}
+                      alt={brandName.trim() || 'Logo studio'}
                       className="h-7 w-7 rounded-md object-contain bg-zinc-800"
                     />
                   ) : (
@@ -949,10 +955,10 @@ export default function DashboardPage() {
                     <p className="truncate text-sm font-semibold text-white">
                       {brandName.trim() ||
                         activeWorkspace?.name ||
-                        'Your Studio'}
+                        'Studio của bạn'}
                     </p>
                     <p className="text-[11px] text-zinc-400">
-                      Sample Client Album
+                      Album mẫu dành cho khách
                     </p>
                   </div>
                 </div>
@@ -971,14 +977,14 @@ export default function DashboardPage() {
                   htmlFor="brand-name"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Brand Name
+                  Tên thương hiệu
                 </label>
                 <input
                   id="brand-name"
                   type="text"
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
-                  placeholder="e.g. Studio Lumière"
+                  placeholder="Ví dụ: Studio Lumière"
                   className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
                 />
               </div>
@@ -988,7 +994,7 @@ export default function DashboardPage() {
                   htmlFor="brand-logo-url"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Logo URL
+                  Đường dẫn logo
                 </label>
                 <input
                   id="brand-logo-url"
@@ -1005,12 +1011,12 @@ export default function DashboardPage() {
                   htmlFor="brand-primary-color"
                   className="block text-xs font-medium text-zinc-300 mb-1.5"
                 >
-                  Primary Accent Color
+                  Màu nhấn chính
                 </label>
                 <div className="flex items-center gap-2.5">
                   <input
                     type="color"
-                    aria-label="Primary accent color picker"
+                    aria-label="Chọn màu nhấn chính"
                     value={
                       /^#[0-9a-fA-F]{6}$/.test(brandPrimaryColor)
                         ? brandPrimaryColor
@@ -1036,7 +1042,7 @@ export default function DashboardPage() {
                   onClick={() => setShowBrandingModal(false)}
                   className="rounded-xl border border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button
                   type="submit"
@@ -1046,7 +1052,7 @@ export default function DashboardPage() {
                   {savingBranding && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
-                  <span>Save Branding</span>
+                  <span>Lưu nhận diện</span>
                 </button>
               </div>
             </form>
@@ -1061,20 +1067,20 @@ function AlbumStatusBadge({ status }: { status: AlbumSummaryDto['status'] }) {
   if (status === 'READY') {
     return (
       <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-        Ready
+        Sẵn sàng
       </span>
     );
   }
   if (status === 'IMPORTING') {
     return (
       <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
-        Importing
+        Đang nhập
       </span>
     );
   }
   return (
     <span className="shrink-0 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-[11px] font-medium text-red-300">
-      Failed
+      Thất bại
     </span>
   );
 }

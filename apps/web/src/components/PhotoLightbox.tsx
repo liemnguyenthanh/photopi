@@ -105,7 +105,7 @@ export function PhotoLightbox({
                 {currentPhoto.filename}
               </p>
               <p className="text-xs text-zinc-400">
-                {activeIndex + 1} of {photos.length}
+                Ảnh {activeIndex + 1} / {photos.length}
                 {currentPhoto.width && currentPhoto.height
                   ? ` · ${currentPhoto.width} × ${currentPhoto.height}`
                   : ''}
@@ -116,7 +116,7 @@ export function PhotoLightbox({
               type="button"
               onClick={onClose}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/80 text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
-              aria-label="Close lightbox"
+              aria-label="Đóng ảnh toàn màn hình"
             >
               <X className="h-4 w-4" />
             </button>
@@ -135,7 +135,7 @@ export function PhotoLightbox({
                   onSelectIndex(activeIndex - 1);
                 }}
                 className="absolute left-3 sm:left-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/85 text-zinc-200 shadow-lg transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
-                aria-label="Previous photo"
+                aria-label="Ảnh trước"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -161,7 +161,7 @@ export function PhotoLightbox({
                   onSelectIndex(activeIndex + 1);
                 }}
                 className="absolute right-3 sm:right-6 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/85 text-zinc-200 shadow-lg transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
-                aria-label="Next photo"
+                aria-label="Ảnh tiếp theo"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>

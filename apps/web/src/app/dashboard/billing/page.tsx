@@ -34,7 +34,7 @@ import {
 import { StudioNavbar } from '@/components/StudioNavbar';
 
 function formatMoney(cents: number, currency = 'usd'): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: currency.toUpperCase(),
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
@@ -43,7 +43,7 @@ function formatMoney(cents: number, currency = 'usd'): string {
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-US', {
+  return new Date(iso).toLocaleDateString('vi-VN', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -58,6 +58,95 @@ function formatBytes(bytes: number): string {
     Math.floor(Math.log(bytes) / Math.log(1024)),
   );
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+function subscriptionStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    ACTIVE: 'Đang hoạt động',
+    PAST_DUE: 'Quá hạn thanh toán',
+    CANCELED: 'Đã hủy',
+    CANCELLED: 'Đã hủy',
+    INCOMPLETE: 'Chưa hoàn tất',
+    TRIALING: 'Đang dùng thử',
+  };
+  return labels[status] || status;
+}
+
+function invoiceStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    paid: 'Đã thanh toán',
+    failed: 'Thất bại',
+    pending: 'Đang chờ',
+    open: 'Chưa thanh toán',
+  };
+  return labels[status.toLowerCase()] || status;
+}
+
+function planDisplayName(plan: PlanDto): string {
+  const names: Record<string, string> = {
+    free: 'Miễn phí',
+    pro: 'Chuyên nghiệp',
+    studio: 'Studio',
+  };
+  return names[plan.code] || plan.name;
+}
+
+function planDisplayDescription(plan: PlanDto): string {
+  const descriptions: Record<string, string> = {
+    free: 'Dành cho nhiếp ảnh gia mới bắt đầu xây dựng thư viện ảnh khách hàng.',
+    pro: 'Dành cho nhiếp ảnh gia hoạt động thường xuyên và phục vụ nhiều khách hàng.',
+    studio: 'Quy trình xử lý khối lượng lớn dành cho studio và đội nhóm.',
+  };
+  return descriptions[plan.code] || plan.description || '';
+}
+
+function planDisplayFeatures(plan: PlanDto): string[] {
+  const features: Record<string, string[]> = {
+    free: [
+      'Tối đa 5 album',
+      'Không giới hạn ảnh',
+      'Khách hàng chọn ảnh và bình luận',
+    ],
+    pro: [
+      'Không giới hạn album',
+      'Không giới hạn ảnh',
+      'Tùy chỉnh nhận diện studio',
+      'Liên kết có mật khẩu và ngày hết hạn',
+    ],
+    studio: [
+      'Không giới hạn album',
+      'Không giới hạn ảnh',
+      'Tùy chỉnh nhận diện studio',
+      'Ưu tiên xử lý nhập ảnh',
+    ],
+  };
+  return features[plan.code] || plan.features;
+}
+
+function billingDescriptionLabel(
+  description: string | null,
+  type: string,
+): string {
+  if (!description) return type;
+  const switchPlan = description.match(/^Switched to (.+) plan$/);
+  if (switchPlan) return `Đã chuyển sang gói ${switchPlan[1]}`;
+  const upgraded = description.match(
+    /^Upgraded to (.+) plan(?: \(mock checkout\))?$/,
+  );
+  if (upgraded) return `Đã nâng cấp lên gói ${upgraded[1]}`;
+  const cancellation = description.match(
+    /^Cancellation scheduled for end of period \((.+) plan\)$/,
+  );
+  if (cancellation) return `Đã lên lịch hủy gói ${cancellation[1]} vào cuối kỳ`;
+  const subscribed = description.match(/^Subscribed to (.+) plan$/);
+  if (subscribed) return `Đã đăng ký gói ${subscribed[1]}`;
+  if (description === 'Subscription canceled and reverted to Free plan') {
+    return 'Gói đăng ký đã hủy và chuyển về gói Miễn phí';
+  }
+  const updated = description.match(/^Subscription updated \((.+)\)$/);
+  if (updated)
+    return `Gói đăng ký đã cập nhật (${subscriptionStatusLabel(updated[1].toUpperCase())})`;
+  return description;
 }
 
 function QuotaBar({
@@ -87,7 +176,7 @@ function QuotaBar({
         </span>
         <span className="font-mono text-zinc-200">
           {current.toLocaleString()} /{' '}
-          {isUnlimited ? 'Unlimited' : max.toLocaleString()}
+          {isUnlimited ? 'Không giới hạn' : max.toLocaleString()}
         </span>
       </div>
       {!isUnlimited && (
@@ -140,7 +229,7 @@ function BillingPageContent() {
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to load billing overview.'),
+        text: getErrorMessage(err, 'Không thể tải thông tin thanh toán.'),
       });
     } finally {
       setLoadingOverview(false);
@@ -152,12 +241,12 @@ function BillingPageContent() {
     if (checkoutParam === 'success') {
       setBanner({
         type: 'success',
-        text: 'Subscription updated! Your plan and usage quotas are now active.',
+        text: 'Đã cập nhật gói đăng ký. Gói và hạn mức sử dụng mới đã được kích hoạt.',
       });
     } else if (checkoutParam === 'canceled') {
       setBanner({
         type: 'info',
-        text: 'Checkout was canceled. Your current plan remains unchanged.',
+        text: 'Bạn đã hủy thanh toán. Gói hiện tại vẫn được giữ nguyên.',
       });
     }
   }, [searchParams]);
@@ -199,7 +288,7 @@ function BillingPageContent() {
         }
         setBanner({
           type: 'error',
-          text: getErrorMessage(err, 'Failed to load billing page.'),
+          text: getErrorMessage(err, 'Không thể tải trang thanh toán.'),
         });
       } finally {
         if (!cancelled) setBootstrapping(false);
@@ -235,12 +324,12 @@ function BillingPageContent() {
       await loadOverview(activeWorkspaceId);
       setBanner({
         type: 'success',
-        text: `Workspace switched to the ${plan.name} plan.`,
+        text: `Không gian làm việc đã chuyển sang gói ${planDisplayName(plan)}.`,
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to update subscription plan.'),
+        text: getErrorMessage(err, 'Không thể cập nhật gói đăng ký.'),
       });
     } finally {
       setActionPlanCode(null);
@@ -259,12 +348,12 @@ function BillingPageContent() {
       }
       setBanner({
         type: 'info',
-        text: 'Stripe Customer Portal is in dev/mock mode (no STRIPE_SECRET_KEY configured).',
+        text: 'Cổng quản lý khách hàng Stripe đang ở chế độ thử nghiệm (chưa cấu hình STRIPE_SECRET_KEY).',
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to open billing portal.'),
+        text: getErrorMessage(err, 'Không thể mở cổng thanh toán.'),
       });
     } finally {
       setOpeningPortal(false);
@@ -280,12 +369,12 @@ function BillingPageContent() {
       await loadOverview(activeWorkspaceId);
       setBanner({
         type: 'info',
-        text: 'Subscription cancellation scheduled for the end of the current billing period.',
+        text: 'Gói đăng ký sẽ được hủy vào cuối kỳ thanh toán hiện tại.',
       });
     } catch (err) {
       setBanner({
         type: 'error',
-        text: getErrorMessage(err, 'Failed to schedule cancellation.'),
+        text: getErrorMessage(err, 'Không thể lên lịch hủy gói.'),
       });
     } finally {
       setCanceling(false);
@@ -302,7 +391,9 @@ function BillingPageContent() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="flex items-center gap-3 text-zinc-400">
           <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-          <span className="text-sm">Loading billing &amp; plans...</span>
+          <span className="text-sm">
+            Đang tải thông tin thanh toán và các gói...
+          </span>
         </div>
       </div>
     );
@@ -328,25 +419,24 @@ function BillingPageContent() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-white">
-              Billing &amp; Subscription
+              Thanh toán &amp; Gói đăng ký
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Manage your workspace plan, album &amp; photo quotas, and invoice
-              history.
+              Quản lý gói dịch vụ, hạn mức album và ảnh cùng lịch sử hóa đơn.
             </p>
           </div>
 
           <div className="relative flex items-center">
             <Building2 className="pointer-events-none absolute left-3 h-4 w-4 text-zinc-500" />
             <select
-              aria-label="Select workspace"
+              aria-label="Chọn không gian làm việc"
               value={activeWorkspaceId}
               onChange={(e) => handleWorkspaceChange(e.target.value)}
               disabled={workspaces.length === 0}
               className="rounded-xl border border-zinc-800 bg-zinc-900 pl-9 pr-8 py-2 text-sm text-zinc-100 outline-none transition focus:border-amber-500/60"
             >
               {workspaces.length === 0 ? (
-                <option value="">No workspaces</option>
+                <option value="">Chưa có không gian làm việc</option>
               ) : (
                 workspaces.map((ws) => (
                   <option key={ws.id} value={ws.id}>
@@ -383,7 +473,7 @@ function BillingPageContent() {
               type="button"
               onClick={() => setBanner(null)}
               className="opacity-70 hover:opacity-100"
-              aria-label="Dismiss message"
+              aria-label="Đóng thông báo"
             >
               <X className="h-4 w-4" />
             </button>
@@ -393,27 +483,28 @@ function BillingPageContent() {
         {loadingOverview && !overview ? (
           <div className="mt-12 flex items-center justify-center py-12 text-zinc-400">
             <Loader2 className="h-5 w-5 animate-spin text-amber-400 mr-2.5" />
-            <span className="text-sm">Loading subscription details...</span>
+            <span className="text-sm">Đang tải chi tiết gói đăng ký...</span>
           </div>
         ) : !overview ? (
           <div className="mt-12 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
             <CreditCard className="mx-auto h-10 w-10 text-zinc-500" />
             <h2 className="mt-4 text-lg font-medium text-zinc-200">
-              No workspace selected
+              Chưa chọn không gian làm việc
             </h2>
             <p className="mt-1.5 text-sm text-zinc-400">
-              Create a workspace on the dashboard first to manage billing.
+              Hãy tạo không gian làm việc trong bảng điều khiển để quản lý thanh
+              toán.
             </p>
           </div>
         ) : (
           <div className="mt-8 space-y-10">
-            {/* Current Plan & Usage Summary */}
+            {/* Gói hiện tại & Usage Summary */}
             <section className="grid gap-6 lg:grid-cols-3">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                      Current Plan
+                      Gói hiện tại
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -424,24 +515,24 @@ function BillingPageContent() {
                             : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
                       }`}
                     >
-                      {overview.subscription.status}
+                      {subscriptionStatusLabel(overview.subscription.status)}
                     </span>
                   </div>
 
                   <div className="mt-3 flex items-baseline gap-2">
                     <h2 className="text-2xl font-bold text-white">
-                      {overview.plan.name}
+                      {planDisplayName(overview.plan)}
                     </h2>
                     <span className="text-sm text-zinc-400">
                       {formatMoney(
                         overview.plan.priceCents,
                         overview.plan.currency,
                       )}{' '}
-                      / month
+                      / tháng
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-zinc-400">
-                    Workspace:{' '}
+                    Không gian làm việc:{' '}
                     <span className="text-zinc-200">
                       {activeWorkspace?.name}
                     </span>
@@ -450,8 +541,8 @@ function BillingPageContent() {
                   {overview.subscription.currentPeriodEnd && (
                     <p className="mt-3 text-xs text-zinc-400">
                       {overview.subscription.cancelAtPeriodEnd
-                        ? 'Cancels on '
-                        : 'Current period ends '}
+                        ? 'Hủy vào ngày '
+                        : 'Kỳ hiện tại kết thúc vào ngày '}
                       <span className="text-zinc-200">
                         {formatDate(overview.subscription.currentPeriodEnd)}
                       </span>
@@ -482,7 +573,7 @@ function BillingPageContent() {
                         disabled={canceling}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:border-red-500/40 hover:text-red-300 disabled:opacity-50"
                       >
-                        {canceling ? 'Canceling...' : 'Cancel Plan'}
+                        {canceling ? 'Đang hủy...' : 'Hủy gói'}
                       </button>
                     )}
                 </div>
@@ -491,22 +582,23 @@ function BillingPageContent() {
               <div className="lg:col-span-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-white">
-                    Workspace Usage &amp; Quotas
+                    Mức sử dụng &amp; Hạn mức
                   </h2>
                   <span className="text-xs text-zinc-400">
-                    Storage tracked: {formatBytes(overview.usage.storageBytes)}
+                    Dung lượng đã dùng:{' '}
+                    {formatBytes(overview.usage.storageBytes)}
                   </span>
                 </div>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <QuotaBar
-                    label="Albums"
+                    label="Album"
                     current={overview.usage.albumsCount}
                     max={overview.usage.maxAlbums}
                     icon={<FolderOpen className="h-3.5 w-3.5 text-amber-400" />}
                   />
                   <QuotaBar
-                    label="Total Photos"
+                    label="Tổng số ảnh"
                     current={overview.usage.photosCount}
                     max={overview.usage.maxTotalPhotos}
                     icon={<Images className="h-3.5 w-3.5 text-amber-400" />}
@@ -515,24 +607,25 @@ function BillingPageContent() {
 
                 <div className="mt-4 rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-4 py-3 flex items-center justify-between text-xs">
                   <span className="text-zinc-400">
-                    Max photos allowed per album
+                    Số ảnh tối đa trong mỗi album
                   </span>
                   <span className="font-mono font-medium text-zinc-200">
                     {overview.usage.maxPhotosPerAlbum < 0
-                      ? 'Unlimited'
+                      ? 'Không giới hạn'
                       : overview.usage.maxPhotosPerAlbum.toLocaleString()}
                   </span>
                 </div>
               </div>
             </section>
 
-            {/* Available Plans */}
+            {/* Các gói dịch vụ */}
             <section>
               <h2 className="text-lg font-semibold text-white">
-                Available Plans
+                Các gói dịch vụ hiện có
               </h2>
               <p className="mt-1 text-sm text-zinc-400">
-                Upgrade or switch plans anytime. Quotas apply immediately.
+                Bạn có thể nâng cấp hoặc đổi gói bất cứ lúc nào. Hạn mức mới có
+                hiệu lực ngay.
               </p>
 
               <div className="mt-5 grid gap-5 md:grid-cols-3">
@@ -553,11 +646,11 @@ function BillingPageContent() {
                       <div>
                         <div className="flex items-center justify-between">
                           <h3 className="text-lg font-semibold text-white">
-                            {plan.name}
+                            {planDisplayName(plan)}
                           </h3>
                           {isCurrent && (
                             <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
-                              Current
+                              Đang dùng
                             </span>
                           )}
                         </div>
@@ -566,17 +659,17 @@ function BillingPageContent() {
                           <span className="text-3xl font-bold text-white">
                             {formatMoney(plan.priceCents, plan.currency)}
                           </span>
-                          <span className="text-xs text-zinc-400">/ month</span>
+                          <span className="text-xs text-zinc-400">/ tháng</span>
                         </div>
 
-                        {plan.description && (
+                        {planDisplayDescription(plan) && (
                           <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
-                            {plan.description}
+                            {planDisplayDescription(plan)}
                           </p>
                         )}
 
                         <ul className="mt-5 space-y-2.5">
-                          {plan.features.map((feat) => (
+                          {planDisplayFeatures(plan).map((feat) => (
                             <li
                               key={feat}
                               className="flex items-start gap-2 text-xs text-zinc-300"
@@ -603,10 +696,10 @@ function BillingPageContent() {
                         {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                         <span>
                           {isCurrent
-                            ? 'Current Plan'
+                            ? 'Gói hiện tại'
                             : isUpgrade
-                              ? `Upgrade to ${plan.name}`
-                              : `Switch to ${plan.name}`}
+                              ? `Nâng cấp lên ${planDisplayName(plan)}`
+                              : `Chuyển sang ${planDisplayName(plan)}`}
                         </span>
                       </button>
                     </div>
@@ -615,29 +708,30 @@ function BillingPageContent() {
               </div>
             </section>
 
-            {/* Billing History */}
+            {/* Lịch sử thanh toán */}
             <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
               <div className="flex items-center gap-2">
                 <Receipt className="h-4 w-4 text-amber-400" />
                 <h2 className="text-base font-semibold text-white">
-                  Billing History
+                  Lịch sử thanh toán
                 </h2>
               </div>
 
               {overview.history.length === 0 ? (
                 <p className="mt-4 text-sm text-zinc-400">
-                  No invoices or billing events recorded yet for this workspace.
+                  Chưa có hóa đơn hoặc giao dịch thanh toán nào được ghi nhận
+                  cho không gian làm việc này.
                 </p>
               ) : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-zinc-800 text-xs text-zinc-400">
-                        <th className="pb-3 font-medium">Date</th>
-                        <th className="pb-3 font-medium">Description</th>
-                        <th className="pb-3 font-medium">Amount</th>
-                        <th className="pb-3 font-medium">Status</th>
-                        <th className="pb-3 font-medium text-right">Invoice</th>
+                        <th className="pb-3 font-medium">Ngày</th>
+                        <th className="pb-3 font-medium">Mô tả</th>
+                        <th className="pb-3 font-medium">Số tiền</th>
+                        <th className="pb-3 font-medium">Trạng thái</th>
+                        <th className="pb-3 font-medium text-right">Hóa đơn</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800/70">
@@ -647,7 +741,10 @@ function BillingPageContent() {
                             {formatDate(item.createdAt)}
                           </td>
                           <td className="py-3 text-xs">
-                            {item.description || item.type}
+                            {billingDescriptionLabel(
+                              item.description,
+                              item.type,
+                            )}
                           </td>
                           <td className="py-3 text-xs font-mono">
                             {formatMoney(item.amountCents, item.currency)}
@@ -662,7 +759,7 @@ function BillingPageContent() {
                                     : 'bg-zinc-800 text-zinc-300'
                               }`}
                             >
-                              {item.status}
+                              {invoiceStatusLabel(item.status)}
                             </span>
                           </td>
                           <td className="py-3 text-xs text-right">
@@ -673,7 +770,7 @@ function BillingPageContent() {
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300"
                               >
-                                <span>View</span>
+                                <span>Xem</span>
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             ) : (
