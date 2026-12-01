@@ -60,7 +60,9 @@ function CommentModal({
     api.publicGallery
       .getPhotoComments(token, photo.id)
       .then(setComments)
-      .catch((err) => setError(getErrorMessage(err)))
+      .catch((err) =>
+        setError(getErrorMessage(err, 'Không thể tải bình luận.')),
+      )
       .finally(() => setLoading(false));
   }, [token, photo.id]);
 
@@ -95,7 +97,7 @@ function CommentModal({
       setComments((prev) => [...prev, comment]);
       setContent('');
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, 'Không thể gửi bình luận.'));
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +120,7 @@ function CommentModal({
         <div
           className="relative shrink-0 aspect-video bg-zinc-950 cursor-zoom-in overflow-hidden"
           onClick={onOpenLightbox}
-          title="Click to open full view"
+          title="Nhấn để mở ảnh toàn màn hình"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -128,7 +130,7 @@ function CommentModal({
           />
           <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition bg-black/30">
             <span className="text-xs text-white bg-black/60 px-2 py-1 rounded-full">
-              Open full view
+              Mở ảnh toàn màn hình
             </span>
           </div>
         </div>
@@ -139,7 +141,7 @@ function CommentModal({
             <p className="truncate text-sm font-medium text-zinc-100">
               {photo.filename}
             </p>
-            <p className="text-xs text-zinc-500">Comments</p>
+            <p className="text-xs text-zinc-500">Bình luận</p>
           </div>
           <button
             type="button"
@@ -162,19 +164,19 @@ function CommentModal({
             </div>
           ) : comments.length === 0 ? (
             <p className="text-center text-sm text-zinc-500 py-8">
-              No comments yet. Be the first to leave one!
+              Chưa có bình luận. Hãy là người đầu tiên chia sẻ nhé!
             </p>
           ) : (
             comments.map((c) => (
               <div key={c.id} className="flex flex-col gap-0.5">
                 <span className="text-[11px] font-medium text-amber-400/80 capitalize">
-                  {c.authorType === 'CLIENT' ? 'You' : 'Photographer'}
+                  {c.authorType === 'CLIENT' ? 'Bạn' : 'Nhiếp ảnh gia'}
                 </span>
                 <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap">
                   {c.content}
                 </p>
                 <span className="text-[10px] text-zinc-600">
-                  {new Date(c.createdAt).toLocaleString()}
+                  {new Date(c.createdAt).toLocaleString('vi-VN')}
                 </span>
               </div>
             ))
@@ -348,10 +350,10 @@ export default function PublicGalleryPage() {
         });
       } else {
         setErrorState({
-          title: 'Unable to load gallery',
+          title: 'Không thể tải thư viện ảnh',
           description: getErrorMessage(
             err,
-            'Something went wrong while loading this gallery.',
+            'Đã xảy ra lỗi khi tải thư viện ảnh này.',
           ),
         });
       }
@@ -373,9 +375,9 @@ export default function PublicGalleryPage() {
       await loadGallery();
     } catch (err) {
       if (err instanceof ApiClientError && err.statusCode === 401) {
-        setUnlockError('Incorrect password. Please try again.');
+        setUnlockError('Mật khẩu không chính xác. Vui lòng thử lại.');
       } else {
-        setUnlockError(getErrorMessage(err, 'Failed to unlock gallery.'));
+        setUnlockError(getErrorMessage(err, 'Không thể mở khóa thư viện ảnh.'));
       }
     } finally {
       setUnlocking(false);
@@ -398,8 +400,11 @@ export default function PublicGalleryPage() {
       setNextCursor(page.nextCursor);
     } catch (err) {
       setErrorState({
-        title: 'Could not load more photos',
-        description: getErrorMessage(err),
+        title: 'Không thể tải thêm ảnh',
+        description: getErrorMessage(
+          err,
+          'Không thể tải thêm ảnh. Vui lòng thử lại.',
+        ),
       });
     } finally {
       setLoadingMore(false);
@@ -429,7 +434,7 @@ export default function PublicGalleryPage() {
         setSelectedPhotoIds((prev) => new Set([...prev, photo.id]));
       }
     } catch (err) {
-      showToast(getErrorMessage(err, 'Failed to update selection.'));
+      showToast(getErrorMessage(err, 'Không thể cập nhật lựa chọn.'));
     } finally {
       setTogglingPhotoId(null);
     }
@@ -443,9 +448,9 @@ export default function PublicGalleryPage() {
       const state = await api.publicGallery.submitSelection(token, sessionId);
       setSelectionStatus(state.status);
       setSubmitted(true);
-      showToast('✓ Your selection has been submitted!');
+      showToast('Đã gửi lựa chọn của bạn!');
     } catch (err) {
-      showToast(getErrorMessage(err, 'Failed to submit selection.'));
+      showToast(getErrorMessage(err, 'Không thể gửi lựa chọn.'));
     } finally {
       setSubmitting(false);
     }
@@ -499,11 +504,10 @@ export default function PublicGalleryPage() {
             )}
 
             <h1 className="mt-2 text-xl font-semibold text-white">
-              {lockDetails?.albumName || 'Protected Gallery'}
+              {lockDetails?.albumName || 'Thư viện ảnh được bảo vệ'}
             </h1>
             <p className="mt-1.5 text-sm text-zinc-400">
-              Enter the gallery password provided by your photographer to view
-              photos.
+              Nhập mật khẩu do nhiếp ảnh gia cung cấp để xem ảnh.
             </p>
           </div>
 
@@ -516,7 +520,7 @@ export default function PublicGalleryPage() {
           <form onSubmit={handleUnlock} className="mt-6 space-y-4">
             <div>
               <label htmlFor="gallery-password" className="sr-only">
-                Gallery Password
+                Mật khẩu thư viện ảnh
               </label>
               <input
                 id="gallery-password"
@@ -544,7 +548,7 @@ export default function PublicGalleryPage() {
           </form>
 
           <p className="mt-6 text-center text-xs text-zinc-500">
-            Powered by {lockBrandName}
+            Được cung cấp bởi {lockBrandName}
           </p>
         </div>
       </div>
@@ -559,17 +563,17 @@ export default function PublicGalleryPage() {
             <LockKeyhole className="h-6 w-6" />
           </div>
           <h1 className="mt-5 text-xl font-semibold text-white">
-            {errorState?.title || 'Gallery unavailable'}
+            {errorState?.title || 'Thư viện ảnh không khả dụng'}
           </h1>
           <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
             {errorState?.description ||
-              'This gallery link is invalid, private, or has expired.'}
+              'Liên kết thư viện ảnh không hợp lệ, đang ở chế độ riêng tư hoặc đã hết hạn.'}
           </p>
           <Link
             href="/"
             className="mt-6 inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
           >
-            Go to PhotoPi Home
+            Về trang chủ PhotoPi
           </Link>
         </div>
       </div>
@@ -600,8 +604,7 @@ export default function PublicGalleryPage() {
               </h1>
               <p className="text-xs text-zinc-400">
                 {branding?.brandName ? `${branding.brandName} · ` : ''}
-                {album.totalPhotos}{' '}
-                {album.totalPhotos === 1 ? 'photo' : 'photos'}
+                {album.totalPhotos} ảnh
               </p>
             </div>
           </div>
@@ -621,7 +624,7 @@ export default function PublicGalleryPage() {
               <Aperture className="h-4 w-4" style={{ color: accentColor }} />
             )}
             <span className="hidden sm:inline">
-              Powered by {brandDisplayName}
+              Được cung cấp bởi {brandDisplayName}
             </span>
           </Link>
         </div>
@@ -652,7 +655,7 @@ export default function PublicGalleryPage() {
               <Heart
                 className={`h-3 w-3 ${filter === 'selected' ? 'fill-rose-400 text-rose-400' : ''}`}
               />
-              Selected
+              Đã chọn
               {selectedPhotoIds.size > 0 && (
                 <span
                   className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${
@@ -675,8 +678,8 @@ export default function PublicGalleryPage() {
             <Images className="mx-auto h-10 w-10 text-zinc-500" />
             <p className="mt-4 text-sm text-zinc-400">
               {filter === 'selected'
-                ? 'No photos selected yet. Click the heart icon on any photo to favourite it.'
-                : 'This gallery does not contain any photos yet.'}
+                ? 'Bạn chưa chọn ảnh nào. Nhấn biểu tượng trái tim trên ảnh để thêm vào mục yêu thích.'
+                : 'Thư viện ảnh này chưa có ảnh.'}
             </p>
           </div>
         ) : (
@@ -705,7 +708,7 @@ export default function PublicGalleryPage() {
                         )
                       }
                       className="absolute inset-0 w-full h-full focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:ring-inset"
-                      aria-label={`Open ${photo.filename}`}
+                      aria-label={`Mở ảnh ${photo.filename}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -730,7 +733,7 @@ export default function PublicGalleryPage() {
                         type="button"
                         onClick={() => setCommentPhoto(photo)}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-zinc-700/80 bg-zinc-900/80 text-zinc-400 opacity-0 group-hover:opacity-100 transition hover:text-zinc-200 hover:bg-zinc-800 backdrop-blur-sm"
-                        aria-label="Comments"
+                        aria-label="Bình luận"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
                       </button>
@@ -746,9 +749,7 @@ export default function PublicGalleryPage() {
                           ? 'border-rose-500/50 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30'
                           : 'border-zinc-700/80 bg-zinc-900/80 text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-rose-400 hover:border-rose-500/40'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
-                      aria-label={
-                        isSelected ? 'Unselect photo' : 'Select photo'
-                      }
+                      aria-label={isSelected ? 'Bỏ chọn ảnh' : 'Chọn ảnh'}
                       aria-pressed={isSelected}
                     >
                       {isToggling ? (
@@ -777,7 +778,9 @@ export default function PublicGalleryPage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-6 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-60"
                 >
                   {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{loadingMore ? 'Loading more...' : 'Tải thêm'}</span>
+                  <span>
+                    {loadingMore ? 'Đang tải thêm...' : 'Tải thêm ảnh'}
+                  </span>
                 </button>
               </div>
             )}
@@ -787,7 +790,7 @@ export default function PublicGalleryPage() {
 
       {/* Footer */}
       <footer className="mx-auto max-w-7xl px-4 py-8 text-center text-xs text-zinc-500 sm:px-6 lg:px-8">
-        Powered by {brandDisplayName}
+        Được cung cấp bởi {brandDisplayName}
       </footer>
 
       {/* Sticky bottom bar */}
@@ -803,16 +806,14 @@ export default function PublicGalleryPage() {
             />
             <span className="text-zinc-300 font-medium">
               {selectedPhotoIds.size}{' '}
-              <span className="text-zinc-500 font-normal">
-                {selectedPhotoIds.size === 1 ? 'photo' : 'photos'} selected
-              </span>
+              <span className="text-zinc-500 font-normal">ảnh đã chọn</span>
             </span>
           </div>
 
           {submitted || selectionStatus === 'SUBMITTED' ? (
             <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-4 py-2 text-sm font-semibold text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
-              Selection Submitted
+              Đã gửi lựa chọn
             </div>
           ) : (
             <button
@@ -823,7 +824,7 @@ export default function PublicGalleryPage() {
               style={{ backgroundColor: accentColor }}
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Submit Selection
+              Gửi lựa chọn
             </button>
           )}
         </div>

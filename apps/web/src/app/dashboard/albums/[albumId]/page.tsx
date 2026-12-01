@@ -58,7 +58,9 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
       .listSessions(albumId)
       .then(setSessions)
       .catch((err) =>
-        setError(getErrorMessage(err, 'Failed to load client selections.')),
+        setError(
+          getErrorMessage(err, 'Không thể tải lựa chọn của khách hàng.'),
+        ),
       )
       .finally(() => setLoading(false));
   }, [albumId]);
@@ -70,7 +72,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
       await api.albums.exportSelections(albumId, format);
     } catch (err) {
       setError(
-        getErrorMessage(err, `Failed to export ${format.toUpperCase()}.`),
+        getErrorMessage(err, `Không thể xuất tệp ${format.toUpperCase()}.`),
       );
     } finally {
       setExporting(null);
@@ -97,10 +99,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 text-sm text-zinc-400">
           <Users className="h-4 w-4" />
-          <span>
-            {sessions.length} client{' '}
-            {sessions.length === 1 ? 'session' : 'sessions'}
-          </span>
+          <span>{sessions.length} lượt chọn của khách hàng</span>
         </div>
         {sessions.length > 0 && (
           <div className="flex items-center gap-2">
@@ -115,7 +114,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
               ) : (
                 <Download className="h-3.5 w-3.5" />
               )}
-              Export CSV
+              Xuất CSV
             </button>
             <button
               type="button"
@@ -128,7 +127,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
               ) : (
                 <Download className="h-3.5 w-3.5" />
               )}
-              Export JSON
+              Xuất JSON
             </button>
           </div>
         )}
@@ -138,11 +137,10 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
         <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
           <Users className="mx-auto h-10 w-10 text-zinc-600" />
           <p className="mt-4 text-sm text-zinc-400 font-medium">
-            No client selections yet
+            Chưa có lựa chọn nào từ khách hàng
           </p>
           <p className="mt-1 text-xs text-zinc-600">
-            Once clients favourite and submit their selections, they will appear
-            here.
+            Các lựa chọn yêu thích mà khách hàng gửi sẽ xuất hiện tại đây.
           </p>
         </div>
       ) : (
@@ -150,7 +148,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
           {sessions.map((session) => {
             const isExpanded = expandedSession === session.sessionId;
             const clientLabel =
-              session.clientName || session.clientEmail || 'Anonymous';
+              session.clientName || session.clientEmail || 'Khách ẩn danh';
             return (
               <div
                 key={session.sessionId}
@@ -192,12 +190,11 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
                       {session.status === 'SUBMITTED' && (
                         <CheckCircle2 className="h-3 w-3" />
                       )}
-                      {session.status === 'SUBMITTED' ? 'Submitted' : 'Draft'}
+                      {session.status === 'SUBMITTED' ? 'Đã gửi' : 'Bản nháp'}
                     </span>
 
                     <span className="text-xs text-zinc-400">
-                      {session.totalSelected}{' '}
-                      {session.totalSelected === 1 ? 'photo' : 'photos'}
+                      {session.totalSelected} ảnh
                     </span>
 
                     {isExpanded ? (
@@ -213,7 +210,7 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
                   <div className="border-t border-zinc-800 px-4 py-3 space-y-3">
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                       <div>
-                        <span className="text-zinc-500">Status</span>
+                        <span className="text-zinc-500">Trạng thái</span>
                         <span
                           className={`ml-2 font-medium ${
                             session.status === 'SUBMITTED'
@@ -221,25 +218,27 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
                               : 'text-amber-300'
                           }`}
                         >
-                          {session.status}
+                          {selectionStatusLabel(session.status)}
                         </span>
                       </div>
                       {session.submittedAt && (
                         <div>
-                          <span className="text-zinc-500">Submitted</span>
+                          <span className="text-zinc-500">Thời gian gửi</span>
                           <span className="ml-2 text-zinc-300">
-                            {new Date(session.submittedAt).toLocaleString()}
+                            {new Date(session.submittedAt).toLocaleString(
+                              'vi-VN',
+                            )}
                           </span>
                         </div>
                       )}
                       <div>
-                        <span className="text-zinc-500">Started</span>
+                        <span className="text-zinc-500">Bắt đầu lúc</span>
                         <span className="ml-2 text-zinc-300">
-                          {new Date(session.createdAt).toLocaleString()}
+                          {new Date(session.createdAt).toLocaleString('vi-VN')}
                         </span>
                       </div>
                       <div>
-                        <span className="text-zinc-500">Session ID</span>
+                        <span className="text-zinc-500">Mã phiên</span>
                         <span className="ml-2 text-zinc-500 font-mono text-[10px]">
                           {session.sessionId.slice(0, 8)}…
                         </span>
@@ -259,6 +258,19 @@ function SelectionsTab({ albumId }: SelectionsTabProps) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 type TabId = 'photos' | 'selections';
+
+function albumStatusLabel(status: AlbumSummaryDto['status']): string {
+  const labels: Record<AlbumSummaryDto['status'], string> = {
+    READY: 'Sẵn sàng',
+    IMPORTING: 'Đang nhập',
+    FAILED: 'Thất bại',
+  };
+  return labels[status];
+}
+
+function selectionStatusLabel(status: string): string {
+  return status === 'SUBMITTED' ? 'Đã gửi' : 'Bản nháp';
+}
 
 function PhotoGridImage({
   photo,
@@ -363,7 +375,7 @@ export default function DashboardAlbumDetailPage() {
         router.replace('/login');
         return;
       }
-      setError(getErrorMessage(err, 'Failed to load album.'));
+      setError(getErrorMessage(err, 'Không thể tải album.'));
     } finally {
       setLoading(false);
     }
@@ -407,7 +419,7 @@ export default function DashboardAlbumDetailPage() {
       setPhotos((prev) => [...prev, ...page.items]);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to load more photos.'));
+      setError(getErrorMessage(err, 'Không thể tải thêm ảnh.'));
     } finally {
       setLoadingMore(false);
     }
@@ -423,7 +435,7 @@ export default function DashboardAlbumDetailPage() {
       });
       setAlbum(updated);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to update sharing settings.'));
+      setError(getErrorMessage(err, 'Không thể cập nhật cài đặt chia sẻ.'));
     } finally {
       setTogglingPublic(false);
     }
@@ -437,7 +449,7 @@ export default function DashboardAlbumDetailPage() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('Failed to copy public gallery link.');
+      setError('Không thể sao chép liên kết thư viện ảnh.');
     }
   };
 
@@ -449,7 +461,7 @@ export default function DashboardAlbumDetailPage() {
       const updated = await api.albums.retryImport(album.id);
       setAlbum(updated);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to retry import.'));
+      setError(getErrorMessage(err, 'Không thể thử nhập lại ảnh.'));
     } finally {
       setRetrying(false);
     }
@@ -499,7 +511,7 @@ export default function DashboardAlbumDetailPage() {
       setShowSettingsModal(false);
     } catch (err) {
       setSettingsError(
-        getErrorMessage(err, 'Failed to update album settings.'),
+        getErrorMessage(err, 'Không thể cập nhật cài đặt album.'),
       );
     } finally {
       setSavingSettings(false);
@@ -515,7 +527,7 @@ export default function DashboardAlbumDetailPage() {
       setAlbum(updated);
       setPasswordInput('');
     } catch (err) {
-      setSettingsError(getErrorMessage(err, 'Failed to remove password.'));
+      setSettingsError(getErrorMessage(err, 'Không thể gỡ mật khẩu.'));
     } finally {
       setSavingSettings(false);
     }
@@ -530,9 +542,7 @@ export default function DashboardAlbumDetailPage() {
       setAlbum(updated);
       setExpiresAtInput('');
     } catch (err) {
-      setSettingsError(
-        getErrorMessage(err, 'Failed to clear expiration date.'),
-      );
+      setSettingsError(getErrorMessage(err, 'Không thể xóa ngày hết hạn.'));
     } finally {
       setSavingSettings(false);
     }
@@ -543,7 +553,7 @@ export default function DashboardAlbumDetailPage() {
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
         <div className="flex items-center gap-3 text-zinc-400">
           <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
-          <span className="text-sm">Loading album...</span>
+          <span className="text-sm">Đang tải album...</span>
         </div>
       </div>
     );
@@ -559,7 +569,7 @@ export default function DashboardAlbumDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-200 mb-6"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Dashboard</span>
+          <span>Quay lại bảng điều khiển</span>
         </Link>
 
         {error && (
@@ -586,14 +596,13 @@ export default function DashboardAlbumDetailPage() {
                           : 'border-red-500/30 bg-red-500/10 text-red-300'
                     }`}
                   >
-                    {album.status}
+                    {albumStatusLabel(album.status)}
                   </span>
                 </div>
                 <p className="mt-1.5 text-sm text-zinc-400">
-                  {album.totalPhotos}{' '}
-                  {album.totalPhotos === 1 ? 'photo' : 'photos'}
+                  {album.totalPhotos} ảnh
                   {album.status === 'IMPORTING' && album.importJob
-                    ? ` · Importing ${album.importJob.processedFiles} / ${album.importJob.totalFiles || '—'}`
+                    ? ` · Đang nhập ${album.importJob.processedFiles} / ${album.importJob.totalFiles || '—'}`
                     : ''}
                 </p>
                 {(album.hasPassword || album.expiresAt) && (
@@ -601,19 +610,20 @@ export default function DashboardAlbumDetailPage() {
                     {album.hasPassword && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
                         <Lock className="h-3 w-3" />
-                        Password Protected
+                        Có mật khẩu bảo vệ
                       </span>
                     )}
                     {album.expiresAt &&
                       (new Date(album.expiresAt).getTime() <= Date.now() ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-[11px] font-medium text-red-300">
                           <Clock className="h-3 w-3" />
-                          Expired
+                          Đã hết hạn
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
                           <Clock className="h-3 w-3" />
-                          Expires {new Date(album.expiresAt).toLocaleString()}
+                          Hết hạn vào{' '}
+                          {new Date(album.expiresAt).toLocaleString('vi-VN')}
                         </span>
                       ))}
                   </div>
@@ -627,7 +637,7 @@ export default function DashboardAlbumDetailPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
                 >
                   <Settings className="h-3.5 w-3.5" />
-                  <span>Settings</span>
+                  <span>Cài đặt</span>
                 </button>
                 {album.status === 'FAILED' && (
                   <button
@@ -641,7 +651,7 @@ export default function DashboardAlbumDetailPage() {
                     ) : (
                       <RefreshCw className="h-3.5 w-3.5" />
                     )}
-                    <span>Retry Import</span>
+                    <span>Thử nhập lại</span>
                   </button>
                 )}
 
@@ -662,7 +672,7 @@ export default function DashboardAlbumDetailPage() {
                   ) : (
                     <Lock className="h-3.5 w-3.5" />
                   )}
-                  <span>{album.isPublic ? 'Public Link On' : 'Private'}</span>
+                  <span>{album.isPublic ? 'Đang công khai' : 'Riêng tư'}</span>
                 </button>
 
                 {album.isPublic && album.publicToken && (
@@ -675,12 +685,12 @@ export default function DashboardAlbumDetailPage() {
                       {copied ? (
                         <>
                           <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          <span className="text-emerald-300">Copied</span>
+                          <span className="text-emerald-300">Đã sao chép</span>
                         </>
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" />
-                          <span>Copy Public Link</span>
+                          <span>Sao chép liên kết công khai</span>
                         </>
                       )}
                     </button>
@@ -723,7 +733,7 @@ export default function DashboardAlbumDetailPage() {
                   ) : (
                     <Users className="h-3.5 w-3.5" />
                   )}
-                  {tab === 'photos' ? 'Photos' : 'Selections'}
+                  {tab === 'photos' ? 'Ảnh' : 'Lựa chọn của khách'}
                 </button>
               ))}
             </div>
@@ -736,8 +746,8 @@ export default function DashboardAlbumDetailPage() {
                     <Images className="mx-auto h-10 w-10 text-zinc-500" />
                     <p className="mt-4 text-sm text-zinc-400">
                       {album.status === 'IMPORTING'
-                        ? 'Photos are being imported and processed. They will appear here shortly.'
-                        : 'No photos found in this album.'}
+                        ? 'Ảnh đang được nhập và xử lý. Ảnh sẽ sớm xuất hiện tại đây.'
+                        : 'Album này chưa có ảnh.'}
                     </p>
                   </div>
                 ) : (
@@ -764,9 +774,7 @@ export default function DashboardAlbumDetailPage() {
                             <Loader2 className="h-4 w-4 animate-spin" />
                           )}
                           <span>
-                            {loadingMore
-                              ? 'Loading more...'
-                              : 'Load More Photos'}
+                            {loadingMore ? 'Đang tải thêm...' : 'Tải thêm ảnh'}
                           </span>
                         </button>
                       </div>
@@ -795,7 +803,7 @@ export default function DashboardAlbumDetailPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Album settings"
+          aria-label="Cài đặt album"
         >
           <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -844,8 +852,8 @@ export default function DashboardAlbumDetailPage() {
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder={
                     album.hasPassword
-                      ? 'Enter new password to change'
-                      : 'Set an access password'
+                      ? 'Nhập mật khẩu mới để thay đổi'
+                      : 'Đặt mật khẩu truy cập'
                   }
                   className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500/60"
                 />
@@ -904,7 +912,7 @@ export default function DashboardAlbumDetailPage() {
                   {savingSettings && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
-                  <span>Save Settings</span>
+                  <span>Lưu cài đặt</span>
                 </button>
               </div>
             </form>

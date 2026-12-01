@@ -29,7 +29,7 @@ export default function RegisterPage() {
       router.push('/dashboard');
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Unable to create account. Please try again.'),
+        getErrorMessage(err, 'Không thể tạo tài khoản. Vui lòng thử lại.'),
       );
     } finally {
       setLoading(false);
@@ -120,7 +120,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="Ít nhất 6 ký tự"
                 className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-amber-500/60 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
